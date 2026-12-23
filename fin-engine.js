@@ -224,7 +224,7 @@ function finYears(a){
 const FIN_LINES=['save','ppa','srec','om','other','credit','grant','buy','principal','interest','tax'];
 function finLedger(E,F){
   const n=E.years.length*12, L={}, P=F.ppa||null; for(const k of FIN_LINES) L[k]=new Float64Array(n);
-  const term=P?P.term:0, buys=P&&P.end==='buy'&&term<E.years.length, live=y=>!P||y<=term||P.end==='renew';
+  const term=P?P.term:0, buys=P&&P.end==='buy'&&term<=E.years.length, live=y=>!P||y<=term||P.end==='renew';
   const mine=y=>F.party==='owner'||(F.party==='dev'?live(y):buys&&y>term);
   const cost=F.party==='host'?0:(F.cost||0)+(F.upfront||0), loan=F.party!=='host'&&F.loan&&F.loan.share>0?F.loan:null, borrowed=loan?cost*loan.share:0;
   const basis=F.party==='host'?(buys?P.buy:0):cost-(F.credit||0)*(F.tax?F.tax.cut:0), start=borrowed-cost, dep=[], depS=[], taxS=[];
@@ -237,7 +237,7 @@ function finLedger(E,F){
       if(P&&live(y)) L.ppa[t]=(F.party==='dev'?1:-1)*kwh*P.price*Math.pow(1+P.esc,y-1);
       if(own?F.party!=='dev'||F.srecTo!=='host':F.party==='host'&&F.srecTo==='host'&&on) L.srec[t]=kwh*((F.srec&&F.srec[x])||0);
       if(own){ L.om[t]=-(F.om||0)*rise/12; if(F.party==='dev') L.other[t]=-(F.other||0)*rise/12; }
-      if(loan&&t<loan.years*12){ const c=owed*i; L.interest[t]=-c; L.principal[t]=-(pay-c); owed-=pay-c; interest+=c; }
+      if(loan&&t<loan.years*12){ const c=owed*i; L.interest[t]=-c; L.principal[t]=-(pay-c); owed-=pay-c; interest+=c; if(t===n-1&&owed>0.005){ L.principal[t]-=owed; owed=0; } } // still owed when the cash flow ends: repaid then
     }
     const dec=x*12+11;
     if(y===1&&F.party!=='host'){ L.credit[dec]=F.credit||0; L.grant[dec]=F.grant||0; }
@@ -259,6 +259,8 @@ function finLedger(E,F){
   return {party:F.party,start,basis,borrowed,m:L,rows,flows:[start,...rows.map(r=>r.net)]};
 }
 const finNpv=(flows,r)=>flows.reduce((s,f,y)=>s+f/Math.pow(1+r,y),0);
+// Cash that turns negative again after turning positive can have no single return
+const finTurns=flows=>flows.filter(f=>Math.abs(f)>0.5).reduce((n,f,i,l)=>n+(i&&f>0!==l[i-1]>0?1:0),0);
 // Yearly return with each month's cash counted in its own month (the yearly IRR counts it all at year end)
 function finIrrMonthly(L){ const r=finIrr([L.start,...L.m.net],0.5,-0.2); return r==null?null:Math.pow(1+r,12)-1; }
 // PPA price that gives the developer a set yearly return. Its cash flow is a straight line in the price, so two trials find it exactly.

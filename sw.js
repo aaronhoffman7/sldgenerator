@@ -1,7 +1,7 @@
 // Offline copy of the site. With internet, pages and data come from the site as usual and the copy is refreshed.
 // Without it, or if the site takes over 4 seconds, the copy is used. /api/ calls are never stored.
 // Add any new file the app needs to FILES, and raise the number in CACHE.
-const CACHE='sld-2';
+const CACHE='sld-3';
 const FILES=['./','logo.png','pvstring.svg','solar.js','location.js','fin-engine.js','finance.js',
   'lib/chart.umd.min.js','lib/jspdf.umd.min.js','lib/html2canvas.min.js','lib/three.min.js','lib/ColladaLoader.js','lib/OrbitControls.js','lib/images.js',
   'data/incentives.js','data/prices.js','data/rates.js','data/weather.js','data/places.js','data/modules.js','data/inverters.js'];

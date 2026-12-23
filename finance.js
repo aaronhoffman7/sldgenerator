@@ -148,6 +148,7 @@ function finRestore(saved){
   const mine=saved&&saved.__finRate!==undefined&&(saved.__site!==undefined||saved['fin-utility']===finUtil());
   _finRate=saved&&saved['fin-utility']==='own'?'own':mine?saved.__finRate:finUtil()==='dom'?'va-gs2':null;
   _finOv=saved&&saved.__finOv?{...saved.__finOv}:{}; _finScen=saved&&saved.__finScen?structuredClone(saved.__finScen):finScenNew();
+  if(!_finScen.byTerm){ _finScen.byTerm=true; _finScen.rows.forEach(r=>{ if(!r.term) r.term=String(FIN_TERM); if(r.end==='renew') r.end='end'; }); } // offers used to renew unless told otherwise
   _finListKey=''; _finList=[]; _finRes=null; _finMemo.key=''; $('fin-year').innerHTML=''; finFillRates(); finPpaDraw(); finSync();
 }
 
@@ -223,7 +224,8 @@ function finInputs(R){
     opt:{export:gv('fin-export'),credit:pct('fin-credit',0),adder:pct('fin-adder',0),contractKw:anNum('fin-contract',0)},
     cost:Math.max(0,anNum('finCostW',0))*P.pvKw*1000, years:_finCap(Math.round(anNum('fin-years',25)),1,40),
     degr:_finCap(pct('fin-degr',0.5),0,0.2), esc:pct('fin-esc',X.esc), om:anNum('fin-om',X.om)*P.pvKw, omRise:pct('fin-omRise',X.omRise), disc:parseFloat(gv('fin-disc'))};
-  a.owner=gv('fin-owner'); a.sr=finSrecInput(X,R,a.acKw,a.years); a.srec=a.sr.list;
+  a.span=Math.max(a.years,..._finScen.rows.map(finTerm)); // a PPA may run longer than the purchase is modeled
+  a.owner=gv('fin-owner'); a.sr=finSrecInput(X,R,a.acKw,a.span); a.srec=a.sr.list;
   const share=_finCap(pct('fin-loanShare',0),0,1), term=anNum('fin-loanYears',0), rate=anNum('fin-loanRate',NaN);
   a.loan=share>0&&term>0&&rate>=0?{share,rate:rate/100,years:Math.min(term,40)}:null; a.loanAsked=share>0;
   a.tx=finTaxInput(a,a.owner,a.cost);
@@ -234,7 +236,9 @@ function finInputs(R){
 const finDevTax=(a,cost)=>finTaxInput(a,a.owner==='off'?'off':'biz',cost,{fed:parseFloat(gv('fin-devFed')),state:parseFloat(gv('fin-devSt'))});
 
 // ── Purchase and PPA scenarios ───────────────────────────────────────────────
-function finScenNew(){ return {show:'cash',side:'host',rows:[{id:'p1',name:'PPA 1',price:'',esc:'0',term:'',end:'renew',buy:'',target:'',srecTo:'dev'}]}; }
+const FIN_TERM=20; // years, when an offer's term is left blank
+const finTerm=r=>parseFloat(r.term)>0?_finCap(Math.round(parseFloat(r.term)),1,40):FIN_TERM;
+function finScenNew(){ return {show:'cash',side:'host',byTerm:true,rows:[{id:'p1',name:'PPA 1',price:'',esc:'0',term:'20',end:'end',buy:'',target:'',srecTo:'dev'}]}; }
 function finPpaAdd(){
   const l=_finScen.rows, n=l.reduce((m,r)=>Math.max(m,+r.id.slice(1)),0)+1, last=l[l.length-1];
   l.push({...(last||finScenNew().rows[0]),id:'p'+n,name:'PPA '+n}); finPpaDraw(); finChanged(0); saveState();
@@ -242,39 +246,42 @@ function finPpaAdd(){
 function finPpaDrop(id){ _finScen.rows=_finScen.rows.filter(r=>r.id!==id); if(_finScen.show===id) _finScen.show='cash'; finPpaDraw(); finChanged(0); saveState(); }
 function finPpaSet(el){
   const r=_finScen.rows.find(x=>x.id===el.dataset.r); if(!r) return; r[el.dataset.k]=el.value;
-  if(el.dataset.k==='end'||el.dataset.k==='term') finPpaLock(); finChanged(); saveState();
+  if(el.dataset.k==='end') finPpaLock(); finChanged(); saveState();
 }
 function finShow(id,side){ _finScen.show=id; _finScen.side=side; finChanged(0); saveState(); }
 function finPpaDraw(){ // drawn only when an offer is added, removed or loaded, so typing is never interrupted
   const inp=(r,k,w,ph,step,min)=>`<input type="number" data-r="${r.id}" data-k="${k}" value="${escAttr(r[k])}" placeholder="${ph}" step="${step}" min="${min}" style="width:${w}px" oninput="finPpaSet(this)" aria-label="${k}">`;
   const sel=(r,k,o)=>`<select data-r="${r.id}" data-k="${k}" onchange="finPpaSet(this)" style="width:auto" aria-label="${k}">${o.map(([v,t])=>`<option value="${v}"${r[k]===v?' selected':''}>${t}</option>`).join('')}</select>`;
   $('fin-ppas').innerHTML=!_finScen.rows.length?'':'<table class="ws-t"><tr><th>Name</th><th>Price ($/kWh)</th><th>Target return (%)</th><th>Yearly rise (%)</th><th>Term (years)</th><th>When it ends</th><th>Buyout ($)</th><th>Solar credits go to</th><th></th></tr>'
-    +_finScen.rows.map(r=>`<tr><td><input type="text" data-r="${r.id}" data-k="name" value="${escAttr(r.name)}" style="width:92px" oninput="finPpaSet(this)" aria-label="Name"></td><td>${inp(r,'price',82,'Solve','0.005',0)}</td><td>${inp(r,'target',72,'e.g. 10','0.5',0)}</td><td>${inp(r,'esc',64,'0','0.25',-5)}</td><td>${inp(r,'term',72,'All','1',1)}</td>
-      <td>${sel(r,'end',[['renew','Renews, same terms'],['buy','Customer buys it'],['end','System removed']])}</td><td>${inp(r,'buy',90,'0','1000',0)}</td><td>${sel(r,'srecTo',[['dev','Developer'],['host','Customer']])}</td><td><button class="hbtn" style="padding:3px 8px;font-size:11px" onclick="finPpaDrop('${r.id}')">Remove</button></td></tr>`).join('')+'</table>';
+    +_finScen.rows.map(r=>`<tr><td><input type="text" data-r="${r.id}" data-k="name" value="${escAttr(r.name)}" style="width:92px" oninput="finPpaSet(this)" aria-label="Name"></td><td>${inp(r,'price',82,'Solve','0.005',0)}</td><td>${inp(r,'target',72,'e.g. 10','0.5',0)}</td><td>${inp(r,'esc',64,'0','0.25',-5)}</td><td>${inp(r,'term',72,FIN_TERM,'1',1)}</td>
+      <td>${sel(r,'end',[['end','Contract ends'],['buy','Customer buys it'],['renew','Renews, same terms']])}</td><td>${inp(r,'buy',90,'0','1000',0)}</td><td>${sel(r,'srecTo',[['dev','Developer'],['host','Customer']])}</td><td><button class="hbtn" style="padding:3px 8px;font-size:11px" onclick="finPpaDrop('${r.id}')">Remove</button></td></tr>`).join('')+'</table>';
   finPpaLock();
 }
-function finPpaLock(){ // the ending only matters when the term is shorter than the model
-  const yrs=anNum('fin-years',25);
-  _finScen.rows.forEach(r=>{ const at=k=>document.querySelector(`#fin-ppas [data-r="${r.id}"][data-k="${k}"]`), cut=parseFloat(r.term)<yrs; if(at('end')){ at('end').disabled=!cut; at('buy').disabled=!cut||r.end!=='buy'; } });
+function finPpaLock(){ // a buyout price only matters if the customer buys
+  _finScen.rows.forEach(r=>{ const el=document.querySelector(`#fin-ppas [data-r="${r.id}"][data-k="buy"]`); if(el) el.disabled=r.end!=='buy'; });
 }
 // Cash flows of every scenario, for the customer and the developer
-function finScenarios(a,E){
+function finScenarios(a,all){
+  // A PPA's cash flow lasts for its term. It runs on to the years modeled only if it renews, or for a customer who has bought the system
+  const first=n=>({...all,years:all.years.slice(0,n)}), E=first(a.years);
   const own={party:'owner',cost:a.cost,credit:a.tx.credit,grant:a.tx.grant,srec:a.srec,om:a.om,costRise:a.omRise,tax:a.tx.tax}, out=[{id:'cash',name:'Cash purchase',host:finLedger(E,own)}];
   if(a.loan) out.push({id:'loan',name:`Purchase, ${_fmtN(a.loan.share*100)}% loan`,host:finLedger(E,{...own,loan:a.loan})});
   for(const r of _finScen.rows){
-    const n=k=>parseFloat(r[k]), term=n('term')>0?Math.min(a.years,Math.round(n('term'))):a.years, s={id:r.id,name:r.name||'PPA',ppa:{price:n('price'),esc:(n('esc')||0)/100,term,end:r.end,buy:r.end==='buy'?n('buy')||0:0},target:n('target')/100,srecTo:r.srecTo};
+    const n=k=>parseFloat(r[k]), term=finTerm(r), long=first(Math.max(term,a.years)), short=first(term), s={id:r.id,name:r.name||'PPA',ppa:{price:n('price'),esc:(n('esc')||0)/100,term,end:r.end,buy:r.end==='buy'?n('buy')||0:0},target:n('target')/100,srecTo:r.srecTo};
     const T=a.dev.tx, dev={party:'dev',cost:a.dev.cost,upfront:a.dev.upfront,other:a.dev.other,credit:T.credit,grant:T.grant,srec:a.srec,srecTo:r.srecTo,om:a.om,costRise:a.omRise,ppa:s.ppa,loan:gc('fin-devLoan')?a.loan:null,tax:T.tax};
-    s.F=dev; out.push(s);
+    s.F=dev; s.E=r.end==='renew'?long:short; out.push(s);
     if(!(s.ppa.price>=0)){
       if(!(s.target>=0)){ s.need='Enter a price or a target return'; continue; }
       if(!(a.dev.cost>0)){ s.need='Enter a build cost to solve the price'; continue; }
-      s.ppa.price=finPriceFor(E,dev,s.target); s.solved=true;
+      s.ppa.price=finPriceFor(s.E,dev,s.target); s.solved=true;
       if(s.ppa.price==null){ s.need='No price reaches that return'; continue; }
+      const got=finIrr(finLedger(s.E,dev).flows);
+      if(got==null||Math.abs(got-s.target)>1e-4){ s.ppa.price=NaN; s.solved=false; s.need='No clear price: the developer is paid back early, then loses money again'+(dev.loan?'. Try a smaller or shorter loan':''); continue; }
     }
-    if(a.dev.cost>0) s.dev=finLedger(E,dev);
-    s.host=finLedger(E,{party:'host',srec:a.srec,srecTo:r.srecTo,om:a.om,costRise:a.omRise,ppa:s.ppa,tax:a.tx.tax});
+    if(a.dev.cost>0) s.dev=finLedger(s.E,dev);
+    s.host=finLedger(r.end==='end'?short:long,{party:'host',srec:a.srec,srecTo:r.srecTo,om:a.om,costRise:a.omRise,ppa:s.ppa,tax:a.tx.tax});
   }
-  for(const s of out){ if(s.host) s.hostNpv=a.disc>0?finNpv(s.host.flows,a.disc/100):null; if(s.dev){ s.irr=finIrr(s.dev.flows); s.irrM=finIrrMonthly(s.dev); s.devNpv=a.disc>0?finNpv(s.dev.flows,a.disc/100):null; } }
+  for(const s of out){ if(s.host) s.hostNpv=a.disc>0?finNpv(s.host.flows,a.disc/100):null; if(s.dev){ s.irr=finIrr(s.dev.flows); s.mixed=s.irr==null&&finTurns(s.dev.flows)>1; s.irrM=finIrrMonthly(s.dev); s.devNpv=a.disc>0?finNpv(s.dev.flows,a.disc/100):null; } }
   return out;
 }
 
@@ -330,10 +337,13 @@ function finWarnings(a,E,list){
     w.push('Taxes assume the owner has enough other income to use the credit and deductions right away.');
     if(gv('fin-stDep')==='bonus') w.push('Many states do not allow the first-year write-off. Confirm it for this state.');
   }
+  if(ppas.some(s=>s.mixed)) w.push('An offer marked "Unclear" pays the developer back early, then loses money again, so it has no single return. Judge it by net present value.');
+  if(gc('fin-devLoan')&&a.loan&&ppas.some(s=>s.dev&&s.dev.rows.length<a.loan.years)) w.push('The loan runs longer than a PPA term, so the rest of it is repaid in the last year of the PPA.');
   if(ppas.some(s=>s.host)){
     w.push('A PPA with an outside developer must be allowed by the state and the utility, and some limit its size. Confirm before offering one.');
-    const cut=ppas.filter(s=>s.ppa.term<a.years&&s.ppa.end==='buy'&&s.host);
+    const cut=ppas.filter(s=>s.ppa.end==='buy'&&s.host);
     if(cut.some(s=>s.ppa.term<6)&&D.credit>0) w.push('A sale to the customer in the first five years makes the developer pay back part of the tax credit. That is not included.');
+    if(cut.some(s=>s.ppa.term>=a.years)) w.push('A buyout is counted, but not what the customer gains from owning the system afterward. Raise "Years" under Long-term assumptions above the PPA term to include it.');
     if(cut.length) w.push('For the developer to keep the tax credit, the buyout has to be at fair market value when it happens.');
     if(ppas.some(s=>s.solved&&s.ppa.price<0)) w.push('A solved price below zero means the developer reaches the target return from credits alone.');
   }
@@ -383,8 +393,8 @@ function finShowMonth(m){
 }
 // The hour-by-hour years are the slow part; keep them while only money inputs change
 function finEnergy(a){
-  const key=JSON.stringify([a.R,a.opt,a.years,a.degr,a.esc,a.exportKw===Infinity?'none':a.exportKw,a.batt,anSum(a.pv),anSum(a.load),a.pv[4000],a.load[4000],a.load[100]]);
-  if(_finMemo.key!==key) _finMemo={key,E:finYears(a)};
+  const key=JSON.stringify([a.R,a.opt,a.span,a.degr,a.esc,a.exportKw===Infinity?'none':a.exportKw,a.batt,anSum(a.pv),anSum(a.load),a.pv[4000],a.load[4000],a.load[100]]);
+  if(_finMemo.key!==key) _finMemo={key,E:finYears({...a,years:a.span})};
   return _finMemo.E;
 }
 
@@ -429,17 +439,17 @@ async function renderFinance(){
 function finScenTable(){
   const {a,list,s:cur,side}=_finRes, npv=a.disc>0, td=v=>`<td>${v}</td>`, last=L=>L.rows[L.rows.length-1].cum;
   const btn=(s,k,t)=>`<button class="hbtn${cur===s&&side===k?' primary':''}" style="padding:3px 9px;font-size:11px" onclick="finShow('${s.id}','${k}')"${cur===s&&side===k?' aria-current="true"':''}>${t}</button>`;
-  $('fin-scen').innerHTML=`<table class="ws-t" style="font-size:12px"><tr><th>Scenario</th><th>PPA price, year 1</th><th>Customer pays up front</th><th>Customer, year 1</th><th>Customer, ${a.years} years</th>${npv?'<th>Customer NPV</th>':''}<th>Developer return</th>${npv?'<th>Developer NPV</th>':''}<th>Show details</th></tr>`
+  $('fin-scen').innerHTML=`<table class="ws-t" style="font-size:12px"><tr><th>Scenario</th><th>PPA price, year 1</th><th>Customer pays up front</th><th>Customer, year 1</th><th>Customer, total</th>${npv?'<th>Customer NPV</th>':''}<th>Developer return</th>${npv?'<th>Developer NPV</th>':''}<th>Show details</th></tr>`
     +list.map(s=>{ const n=esc(s.name);
       if(s.need) return `<tr><td>${n}</td><td colspan="${npv?8:6}" style="color:var(--muted)">${s.need}</td></tr>`;
       const buy=!s.ppa, noCost=buy&&!(a.cost>0);
-      return '<tr>'+td(n)+td(s.ppa?_fmtC(s.ppa.price)+(s.solved?' <small>solved</small>':''):'—')+td(noCost?'Enter a build cost':_fmt$(-s.host.start))+td(noCost?'—':_fmt$(s.host.rows[0].net))+td(noCost?'—':_fmt$(last(s.host)))+(npv?td(noCost?'—':_fmt$(s.hostNpv)):'')
-        +td(buy?'—':!s.dev?'Enter a build cost':s.irr==null?'None':`<b>${_fmtP(s.irr)}</b>`)+(npv?td(s.dev?_fmt$(s.devNpv):'—'):'')+td(buy?btn(s,'host','Owner'):btn(s,'host','Customer')+(s.dev?' '+btn(s,'dev','Developer'):''))+'</tr>'; }).join('')+'</table>'
+      return '<tr>'+td(n)+td(s.ppa?_fmtC(s.ppa.price)+(s.solved?' <small>solved</small>':''):'—')+td(noCost?'Enter a build cost':_fmt$(-s.host.start))+td(noCost?'—':_fmt$(s.host.rows[0].net))+td(noCost?'—':`${_fmt$(last(s.host))} <small>${s.host.rows.length} yrs</small>`)+(npv?td(noCost?'—':_fmt$(s.hostNpv)):'')
+        +td(buy?'—':!s.dev?'Enter a build cost':s.irr==null?(s.mixed?'Unclear':'None'):`<b>${_fmtP(s.irr)}</b>`)+(npv?td(s.dev?_fmt$(s.devNpv):'—'):'')+td(buy?btn(s,'host','Owner'):btn(s,'host','Customer')+(s.dev?' '+btn(s,'dev','Developer'):''))+'</tr>'; }).join('')+'</table>'
     +`<div class="cnote" style="font-size:11px">Customer amounts are net, after ${a.owner==='biz'?'taxes and ':''}incentives. In a purchase, year 1 includes the tax credit${a.owner==='biz'?' and first-year write-off':''}.${npv?` NPV at ${a.disc}% a year.`:' Enter a discount rate to see net present values.'}</div>`;
 }
 
 function finCards(){
-  const {a,E,s,side,L}=_finRes, y1=L.rows[0], last=L.rows[L.rows.length-1], N=a.years, dev=side==='dev', own=!s.ppa, T=dev?a.dev.tx:a.tx, cost=own?a.cost:a.dev.cost+a.dev.upfront, has=dev||own&&cost>0, need='Enter a build cost', out=[];
+  const {a,E,s,side,L}=_finRes, y1=L.rows[0], last=L.rows[L.rows.length-1], N=L.rows.length, dev=side==='dev', own=!s.ppa, T=dev?a.dev.tx:a.tx, cost=own?a.cost:a.dev.cost+a.dev.upfront, has=dev||own&&cost>0, need='Enter a build cost', out=[];
   const card=(l,v,t)=>out.push(`<div class="summary-card"><div class="s-label">${l}</div><div class="s-val">${v}</div><div class="s-sub" style="font-size:11px">${t}</div></div>`);
   const irr=finIrr(L.flows), pay=finPayback(L.flows), npv=a.disc>0?finNpv(L.flows,a.disc/100):null, per=v=>`${(y1.kwh?v/y1.kwh*100:0).toFixed(1)}¢ per kWh of solar`;
   $('fin-viewing').textContent=s.name+(own?'':dev?', developer\'s side':', customer\'s side');
@@ -452,7 +462,7 @@ function finCards(){
     if(a.sr.id!=='none') card(a.sr.id==='smart'?'SMART income':'Solar credit income',_fmt$(y1.srec),dev&&s.srecTo==='host'?'Kept by the customer':'Year 1, '+per(y1.srec));
     if(L.borrowed) card('Loan payments',_fmt$(-(y1.principal+y1.interest)),`A year for ${a.loan.years} years at ${+(a.loan.rate*100).toFixed(2)}%`);
     card('Payback',has?(pay==null?'None':pay.toFixed(1)+' years'):'—',has?(pay==null?`Not within ${N} years`:'After incentives and taxes'):need);
-    card('Return (IRR)',has?(irr==null?'—':_fmtP(irr)):'—',!has?need:irr==null?(last.cum>0?'Too high to measure':'No positive return'):`Yearly timing; ${_fmtP(finIrrMonthly(L))} with monthly timing`);
+    card('Return (IRR)',has?(irr==null?'—':_fmtP(irr)):'—',!has?need:irr==null?(finTurns(L.flows)>1?'No single return: cash turns negative again later':last.cum>0?'Too high to measure':'No positive return'):`Yearly timing; ${_fmtP(finIrrMonthly(L))} with monthly timing`);
     card(`${N}-year net`,has?_fmt$(last.cum):'—',has?'After paying back the cost':need);
   }else{
     bills(); card('PPA payments',_fmt$(-y1.ppa),`Year 1 at ${_fmtC(s.ppa.price)} per kWh${s.ppa.esc?`, ${_fmtP(s.ppa.esc)} a year after`:''}`);
@@ -478,7 +488,7 @@ function finTable(level,y){
   }else if(level==='month'){
     add('Solar kWh',r=>r.Y.m.kwh[r.m],0); if(bill){ add('Bill without solar',r=>r.Y.m.before[r.m]); add('Bill with solar',r=>r.Y.m.before[r.m]-L.m.save[r.t]); }
     lines.filter(k=>!(bill&&k==='save')).forEach(k=>add(lab[k],r=>L.m[k][r.t])); add('Net',r=>L.m.net[r.t]);
-    for(const Y of E.years) if(!y||Y.y===y) for(let m=0;m<12;m++) src.push([AN_MONTHS[m]+(y?'':', year '+finYearName(Y.y)),{Y,m,t:(Y.y-1)*12+m}]);
+    for(const Y of E.years.slice(0,L.rows.length)) if(!y||Y.y===y) for(let m=0;m<12;m++) src.push([AN_MONTHS[m]+(y?'':', year '+finYearName(Y.y)),{Y,m,t:(Y.y-1)*12+m}]);
   }else{
     const D=finDays(E,L,y);
     add('Solar kWh',r=>r.solar,0); add('Used on site kWh',r=>r.used,0); add('Exported kWh',r=>r.out,0); add('Bought from grid kWh',r=>r.in,0); if(D.some(r=>r.lost>0.01)) add('Curtailed kWh',r=>r.lost,0);
@@ -512,7 +522,7 @@ function finCsvText(all){
   if(all){
     const lab=finLabels(s,side), money=['saveE','saveD',...FIN_LINES.filter(k=>k!=='save'),'net'], en=[['solar','Solar kWh'],['used','Used on site kWh'],['out','Exported kWh'],['in','Bought from grid kWh'],['lost','Curtailed kWh']];
     lines=[['Year','Month','Day',...en.map(e=>e[1]),...money.map(k=>lab[k]+' $')].map(q).join(','),['0','','',...en.map(()=>''),...money.map(k=>k==='net'?num(L.start):'')].join(',')];
-    for(let k=1;k<=a.years;k++) for(const r of finDays(E,L,k)) lines.push([k,r.m+1,r.d,...en.map(e=>num(r[e[0]])),...money.map(x=>num(r[x]))].join(','));
+    for(let k=1;k<=L.rows.length;k++) for(const r of finDays(E,L,k)) lines.push([k,r.m+1,r.d,...en.map(e=>num(r[e[0]])),...money.map(x=>num(r[x]))].join(','));
   }else{
     const T=finTable(level,y); lines=[[level==='day'?'Day':level==='month'?'Month':'Year',...T.col.map(c=>c.label+(c.d===0?'':' $'))].map(q).join(',')];
     if(level==='year') lines.push(['0',...T.col.map(c=>start(c.label)?num(L.start):'')].join(','));
@@ -527,13 +537,13 @@ function finCsv(all){
 
 // Developer's yearly return if the price and the build cost come out differently
 function finGrid(){
-  const {a,E,list,s:cur}=_finRes, s=cur.ppa&&cur.dev?cur:list.find(x=>x.dev); $('fin-grid-card').style.display=s?'':'none'; if(!s) return;
+  const {a,list,s:cur}=_finRes, s=cur.ppa&&cur.dev?cur:list.find(x=>x.dev); $('fin-grid-card').style.display=s?'':'none'; if(!s) return;
   const step=_finCap(anNum('fin-gridStep',10),1,40)/100, k=[-2,-1,0,1,2].map(i=>1+i*step), p0=s.ppa.price, c0=a.dev.cost, kw=a.P.pvKw*1000, goal=s.target;
   $('fin-grid').innerHTML=`<table class="ws-t ws-main"><tr><th>${esc(s.name)}</th>${k.map(m=>`<th>${_fmtC(p0*m)}</th>`).join('')}</tr>`+k.map(n=>{
     const cost=c0*n, T=finDevTax(a,cost);
     return `<tr><td>$${(cost/kw).toFixed(2)}/W</td>`+k.map(m=>{
-      const irr=finIrr(finLedger(E,{...s.F,cost,credit:T.credit,grant:T.grant,tax:T.tax,ppa:{...s.ppa,price:p0*m}}).flows), mid=Math.abs(m-1)+Math.abs(n-1)<1e-9;
-      return `<td style="${irr!=null&&goal>0&&irr>=goal-1e-6?'color:var(--green);':''}${mid?'font-weight:700;text-decoration:underline':''}">${irr==null?'None':_fmtP(irr)}</td>`; }).join('')+'</tr>'; }).join('')
+      const flows=finLedger(s.E,{...s.F,cost,credit:T.credit,grant:T.grant,tax:T.tax,ppa:{...s.ppa,price:p0*m}}).flows, irr=finIrr(flows), mid=Math.abs(m-1)+Math.abs(n-1)<1e-9;
+      return `<td style="${irr!=null&&goal>0&&irr>=goal-1e-6?'color:var(--green);':''}${mid?'font-weight:700;text-decoration:underline':''}">${irr==null?(finTurns(flows)>1?'Unclear':'None'):_fmtP(irr)}</td>`; }).join('')+'</tr>'; }).join('')
     +`</table><div class="cnote" style="font-size:11px">PPA price in year 1 across, build cost down. Underlined: this offer.${goal>0?` Green: reaches the ${+(goal*100).toFixed(2)}% target.`:''}</div>`;
 }
 
