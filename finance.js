@@ -59,19 +59,24 @@ function finCurrent(){
   const R=_finRate==='va-gs2'?GS2:_finRate; return R?finRateWith(R):null;
 }
 function finOverride(el){
-  const id=el.dataset.in; if(id){ $(id).value=el.value; if(id==='fin-ownKwh') finOwnRateChanged(id); }
+  const id=el.dataset.in; if(id){ $(id).value=el.value; if(id==='fin-ownKwh') finOwnRateChanged(id); if(id==='fin-itc') finItcChanged(id); }
   else for(const k of [el.dataset.fig,el.dataset.also]) if(k){ if(el.value==='') delete _finOv[k]; else _finOv[k]=el.type==='date'?el.value:parseFloat(el.value); }
   finChanged(0); saveState();
 }
 
 // Build cost and the flat price each appear in two places; both edit the same number
 function finCostChanged(from){ const v=$(from).value; ['finCostW','fin-costW'].forEach(id=>{ if(id!==from) $(id).value=v; }); }
+function finItcChanged(from){ const v=$(from).value; ['finItc','fin-itc'].forEach(id=>{ if(id!==from) $(id).value=v; }); }
+function finItcUse(v){ $('fin-itc').value=v; finItcChanged('fin-itc'); finChanged(0); saveState(); }
+const finItcRate=()=>_finCap(anNum('fin-itc',0),0,100);
 function finCostUse(v){ $('fin-costW').value=v; finCostChanged('fin-costW'); finChanged(0); saveState(); }
 function finOwnRateChanged(from){ const v=$(from).value; ['an-rate','fin-ownKwh'].forEach(id=>{ if(id!==from) $(id).value=v; }); }
 
 function finSync(){
   const kw=finKwDc(), w=parseFloat(gv('finCostW')), t=w>0&&kw>0?`${_fmt$(w*kw*1000)} for ${_fmtN(kw,1)} kW DC`:'';
   ['fin-side-total','fin-cost-total'].forEach(id=>{ $(id).textContent=t; });
+  const c=finItcRate(), o=gv('fin-owner'), ct=!c?'':o==='off'?'Not counted: taxes and credits are left out':o==='home'?'Counts only for a PPA developer':w>0&&kw>0?`${_fmt$(w*kw*10*c)} credit`:'';
+  ['fin-side-itc','fin-itc-total'].forEach(id=>{ $(id).textContent=ct; });
 }
 function finChanged(ms=350){ // called on every input change and after a project loads
   finSync();
@@ -148,6 +153,10 @@ function finRestore(saved){
   const mine=saved&&saved.__finRate!==undefined&&(saved.__site!==undefined||saved['fin-utility']===finUtil());
   _finRate=saved&&saved['fin-utility']==='own'?'own':mine?saved.__finRate:finUtil()==='dom'?'va-gs2':null;
   _finOv=saved&&saved.__finOv?{...saved.__finOv}:{}; _finScen=saved&&saved.__finScen?structuredClone(saved.__finScen):finScenNew();
+  if(saved&&saved.finItc===undefined){ // a blank rate used to mean "what the rules allow": keep that number
+    if(gv('fin-itc')===''){ const r=finItcRule(); $('fin-itc').value=r?r.pct:0; }
+    finItcChanged('fin-itc');
+  }
   if(!_finScen.byTerm){ _finScen.byTerm=true; _finScen.rows.forEach(r=>{ if(!r.term) r.term=String(FIN_TERM); if(r.end==='renew') r.end='end'; }); } // offers used to renew unless told otherwise
   _finListKey=''; _finList=[]; _finRes=null; _finMemo.key=''; $('fin-year').innerHTML=''; finFillRates(); finPpaDraw(); finSync();
 }
@@ -187,19 +196,25 @@ function finSrecInput(X,R,acKw,years){
     info:`${name}. ${typed>=0?'Price typed in':`Average trade ${_fmt$(P.price,2)} per MWh (${P.asOf})`}. Used here: ${_fmt$(list[0],2)} in ${yr0}${years>1?`, ${_fmt$(list[years-1],2)} by ${yr0+years-1}`:''}.${P.ceiling?` The price follows the penalty suppliers pay instead of buying credits (${_fmt$(finCeiling(P,yr0),2)} in ${yr0}) down, but is never raised above today's.`:' Held flat.'}`};
 }
 const finInEc=()=>{ const v=gv('fin-ec'); return v==='yes'||v==='auto'&&!!(_site&&_site.energy&&_site.energy.yes); };
+// What the tax credit rules allow for these dates and choices, to check the entered rate against; null until both dates are in
+function finItcRule(){
+  const start=gv('fin-start'), service=gv('fin-service'), C=finX().itc; if(!start||!service) return null;
+  const p={start,service,wage:gc('fin-wage'),domestic:gc('fin-domestic'),community:finInEc(),foreignOk:gc('fin-foreign')}, cost=anNum('finCostW',0)*finKwDc()*1000;
+  const solar=finCredit({...p,acKw:finAcKw(),storage:false},C), share=gc('hasBatt')&&cost>0?_finCap(anNum('fin-battCost',0)/cost,0,1):0;
+  if(!share) return {pct:solar.pct,notes:solar.notes};
+  const batt=finCredit({...p,acKw:(parseFloat(gv('battKw'))||0)*Math.max(1,parseInt(gv('battQty'))||1),storage:true},C);
+  return {pct:+(solar.pct*(1-share)+batt.pct*share).toFixed(2),notes:[`Solar ${+solar.pct.toFixed(1)}%, battery ${+batt.pct.toFixed(1)}%.`,...solar.notes.map(n=>'Solar: '+n),...batt.notes.map(n=>'Battery: '+n)]};
+}
 // Credit, depreciation and tax for whoever owns the system. cost = theirs; rates = their own tax rates, if different
 function finTaxInput(a,owner,cost,rates={}){
-  const C=a.X.itc, start=gv('fin-start'), service=gv('fin-service'), typed=parseFloat(gv('fin-itc')), grant=owner==='off'?0:Math.max(0,anNum('fin-grant',0));
+  const C=a.X.itc, start=gv('fin-start'), service=gv('fin-service'), pct=finItcRate(), grant=owner==='off'?0:Math.max(0,anNum('fin-grant',0));
   const batt=a.batt?Math.min(cost,Math.max(0,anNum('fin-battCost',0))):0, solar=cost-batt, t={owner,batt,grant,credit:0,parts:[],notes:[],tax:null};
   if(owner==='biz'||owner==='exempt'){
-    const dated=start&&service, base={start,service,wage:gc('fin-wage'),domestic:gc('fin-domestic'),community:finInEc(),foreignOk:gc('fin-foreign')};
-    if(!dated&&!(typed>=0)) t.notes.push('Enter both dates to include the credit.');
-    else for(const [name,amt,acKw,storage] of [['Solar',solar,a.acKw,false],['Battery',batt,a.batt?a.batt.kw:0,true]]){
+    if(pct) for(const [name,amt,acKw,storage] of [['Solar',solar,a.acKw,false],['Battery',batt,a.batt?a.batt.kw:0,true]]){
       if(storage&&!batt) continue;
-      const p={...base,acKw,storage}, c=typed>=0?{pct:typed,notes:['Rate typed in.']}:finCredit(p,C), pay=owner==='exempt'&&dated?finDirectPay(p,C):1;
-      t.parts.push({name,amt,pct:c.pct,pay}); t.credit+=amt*c.pct/100*pay;
-      t.notes.push(...c.notes.map(n=>batt?name+': '+n:n));
-      if(pay<1&&c.pct) t.notes.push(`${name}: a nonprofit or government gets ${pay*100}% of the credit in cash at this size without enough US-made content.`);
+      const pay=owner==='exempt'&&start&&service?finDirectPay({start,acKw,domestic:gc('fin-domestic')},C):1;
+      t.parts.push({name,amt,pct,pay}); t.credit+=amt*pct/100*pay;
+      if(pay<1) t.notes.push(`${name}: a nonprofit or government gets ${pay*100}% of the credit in cash at this size without enough US-made content.`);
     }
     // A tax-exempt grant plus the cash credit may not add up to more than the cost (Treas. Reg. 1.6417-2(c)(3))
     if(owner==='exempt'&&t.credit>0&&t.credit+grant>cost){ t.credit=Math.max(0,cost-grant); t.notes.push('Limited so grants plus credit do not exceed the cost.'); }
@@ -301,6 +316,8 @@ function finUi(R){
   $('fin-esc').placeholder=X.esc; $('fin-om').placeholder=X.om; $('fin-omRise').placeholder=X.omRise;
   $('fin-esc-ref').textContent=X.hist?`Automatic: ${stName} ${home?'residential':'business'} prices, ${X.hist.from}–${X.hist.to} (EIA)`:'Enter the site address to use this state\'s history';
   $('fin-om-ref').textContent='Automatic: NREL benchmark in today\'s dollars, rising with inflation';
+  const rule=finItcRule(), rate=finItcRate(), same=rule&&Math.abs(rule.pct-rate)<0.01;
+  $('fin-itc-hint').innerHTML=!rule?'Enter the construction and in-service dates below to see what the rules allow.':`The rules allow ${+rule.pct.toFixed(2)}% for these dates and choices. ${same?'':`<a href="#" onclick="finItcUse(${+rule.pct.toFixed(2)});return false" style="color:var(--accent)">Use ${+rule.pct.toFixed(2)}%</a>`}`;
   const E=_site&&_site.energy; $('fin-ec').options[0].text=E?`From the address: ${E.yes?'yes':'no'} (${E.year} map)`:'From the address: not known yet';
   const id=finSrecId(ac), prog=X.srec[id], auto=finSrecAuto(ac), listed=gv('fin-srecList').trim()!=='';
   $('fin-srec').options[0].text='Automatic: '+(auto==='none'?'none found':auto==='smart'?X.smart.name:X.srec[auto].name);
@@ -328,10 +345,13 @@ function finWarnings(a,E,list){
   if(avg&&R.id!=='own'&&R.service!=='Delivery'&&(got<avg*0.6||got>avg*2)) w.push(`The bill before solar works out to ${got.toFixed(1)}¢/kWh, but this utility's ${home?'homes':'businesses'} paid ${avg.toFixed(1)}¢ on average in ${FIN_PRICES.utils.year}. Check the rate and the load.`);
   if(a.loanAsked&&!a.loan) w.push('Enter the loan\'s interest rate and years to include it.');
   if(credit){
+    const rule=finItcRule(), rate=finItcRate();
+    if(!rule) w.push('A tax credit is counted, but the project dates are missing. Enter them to check that the project qualifies.');
+    else if(rate>rule.pct+0.01) w.push(`The tax credit rate entered (${rate}%) is higher than the rules allow for these dates and choices (${+rule.pct.toFixed(2)}%).`);
     if(dates[0]>=it.foreignFrom&&gc('fin-foreign')) w.push('The tax credit counts on the equipment passing the foreign-content rule. Get written certification from the module, inverter and battery suppliers.');
     if(dates[0]&&dates[0]<=it.solarStartBy&&dates[1]>it.solarServiceBy) w.push(`The credit depends on proving construction began by ${_finDay(it.solarStartBy)}. Keep records of the physical work or the 5% spent.`);
     if(a.batt&&!T.batt) w.push("The battery's cost is not split out, so the solar rules and deadline are applied to all of it.");
-    if(gv('fin-ec')==='auto'&&finInEc()) w.push(`The energy community bonus is included because the site is in ${_site.energy.why.join(' and ')} on the ${_site.energy.year} federal map. The status can change each year; confirm it for the construction start date.`);
+    if(gv('fin-ec')==='auto'&&finInEc()&&rule) w.push(`The rate the rules allow includes the energy community bonus, because the site is in ${_site.energy.why.join(' and ')} on the ${_site.energy.year} federal map. The status can change each year; confirm it for the construction start date.`);
   }
   if((a.tx.tax||D.tax&&ppas.length)&&a.cost>0){
     w.push('Taxes assume the owner has enough other income to use the credit and deductions right away.');
@@ -407,10 +427,9 @@ async function renderFinance(){
   try{
     const a=finInputs(R);
     if(!a){ $('fin-compare-card').style.display='none'; $('fin-basis').innerHTML=''; say('Upload an hourly load file on the Load Analysis tab, or pick a load type there.'); return; }
-    const P=a.P, annPv=anSum(P.pv), annLoad=anSum(P.load), T=a.tx.parts.length||a.tx.notes.length?a.tx:a.dev.tx;
-    $('fin-itc-info').innerHTML=T.notes.map(esc).join('<br>');
+    const P=a.P, annPv=anSum(P.pv), annLoad=anSum(P.load), rule=finItcRule();
+    $('fin-itc-info').innerHTML=[...(rule?rule.notes:[]),...a.tx.notes].map(esc).join('<br>');
     $('fin-srec-info').textContent=a.sr.info;
-    $('fin-itc').placeholder=T.parts.length?`Automatic: ${[...new Set(T.parts.map(p=>+p.pct.toFixed(1)))].join(' and ')}`:'Automatic';
     $('fin-basis').innerHTML=`<div>Solar: <b>${_fmtN(P.pvKw,1)} kW DC</b>, ${_fmtN(annPv/1000,1)} MWh a year<br><span style="color:var(--muted)">${esc(P.pvSrc)}</span></div>
       <div>Load: <b>${_fmtN(annLoad/1000,1)} MWh a year</b>, ${_fmtN(P.load.reduce((m,v)=>Math.max(m,v),0))} kW peak</div>
       <div>Battery: <b>${a.batt?`${_fmtN(a.batt.kw)} kW, ${_fmtN(a.batt.kwh)} kWh usable`:'none'}</b></div>
@@ -458,7 +477,7 @@ function finCards(){
     card('Build cost',cost>0?_fmt$(cost):'—',cost>0?(L.borrowed?`${_fmt$(L.borrowed)} borrowed, ${_fmt$(-L.start)} own money`:'Before incentives'):need);
     if(own){ bills(); card('Bill savings',_fmt$(y1.save),per(y1.save)+', year 1'); }
     else card('PPA income',_fmt$(y1.ppa),`Year 1 at ${_fmtC(s.ppa.price)} per kWh${s.ppa.esc?`, ${_fmtP(s.ppa.esc)} a year after`:''}`);
-    if(T.owner==='biz'||T.owner==='exempt') card('Federal tax credit',cost>0?_fmt$(T.credit):'—',!(cost>0)?need:T.credit>0?`${+(T.credit/(own?a.cost:a.dev.cost)*100).toFixed(1)}% of build cost${T.owner==='exempt'?', paid in cash':''}`:!T.parts.length?'Enter the project dates':'Does not qualify');
+    if(T.owner==='biz'||T.owner==='exempt') card('Federal tax credit',cost>0?_fmt$(T.credit):'—',!(cost>0)?need:T.credit>0?`${+(T.credit/(own?a.cost:a.dev.cost)*100).toFixed(1)}% of build cost${T.owner==='exempt'?', paid in cash':''}`:'The credit rate is 0%');
     if(a.sr.id!=='none') card(a.sr.id==='smart'?'SMART income':'Solar credit income',_fmt$(y1.srec),dev&&s.srecTo==='host'?'Kept by the customer':'Year 1, '+per(y1.srec));
     if(L.borrowed) card('Loan payments',_fmt$(-(y1.principal+y1.interest)),`A year for ${a.loan.years} years at ${+(a.loan.rate*100).toFixed(2)}%`);
     card('Payback',has?(pay==null?'None':pay.toFixed(1)+' years'):'—',has?(pay==null?`Not within ${N} years`:'After incentives and taxes'):need);
@@ -572,6 +591,7 @@ function finFigures(a){
     inp('Upkeep rise','fin-omRise',X.omRise,'% a year',P.cpi?`Inflation ${P.cpi.from}–${P.cpi.to}, ${_finLink(FIN_SRC.cpi,'BLS')}, ${got('cpi')}`:''),
     inp('Solar output loss','fin-degr',0.5,'% a year','Common planning value'), inp('Years modeled','fin-years',25,'years','Your choice')]);
   if(a.owner!=='off') G('Taxes and credit',[
+    inp('Tax credit rate','fin-itc',0,'%','Your input. The figures below are the rules it is checked against'),
     inp('Federal income tax','fin-fedTax',X.itc.fedTax,'%','Federal law, '+hand), inp('State income tax','fin-stTax',X.stTax||0,'%',X.stTax!=null?`${st} top rate ${P.tax.year}, ${_finLink(FIN_SRC.tax,'Tax Foundation')}, ${got('tax')}`:'No state yet'),
     ...[['full','Credit, full rate','%'],['base','Credit, lower rate','%'],['addFull','Each bonus, full rate','points'],['addBase','Each bonus, lower rate','points'],['smallKw','Full rate without wage rules, under','kW AC'],['solarStartBy','Solar must start construction by','date'],['solarServiceBy','or be in service by','date'],['foreignFrom','Foreign-content rule applies from','date'],['cut','Share of credit taken off depreciation','%'],['bonus','First-year write-off','%']]
       .map(([k,l,u])=>fig(l,'itc.'+k,X.itc[k],u,`${_finLink(X.itc.src,'Section 48E')} and related law, ${hand}`))]);

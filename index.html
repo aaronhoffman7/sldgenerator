@@ -665,6 +665,9 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
     <label>Build cost, all-in ($ per watt DC)</label>
     <input type="number" id="finCostW" value="" placeholder="Enter $/W" step="0.05" min="0" oninput="finCostChanged('finCostW')">
     <div class="cval" id="fin-side-total"></div>
+    <label>Federal tax credit, ITC (% of build cost)</label>
+    <input type="number" id="finItc" value="0" step="1" min="0" max="70" oninput="finItcChanged('finItc')">
+    <div class="cval" id="fin-side-itc"></div>
     <div class="cnote" style="margin-top:6px">The rate, PPA and other inputs are on the <span onclick="switchTab('finance')" style="color:var(--accent);cursor:pointer;text-decoration:underline">Financial Model tab</span></div>
     </div>
   </div>
@@ -1013,6 +1016,13 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
           </div>
         </div>
         <div class="section">
+          <div class="stitle">Federal tax credit (ITC)</div>
+          <label>Credit rate (% of build cost)</label>
+          <input type="number" id="fin-itc" value="0" step="1" min="0" max="70" oninput="finItcChanged('fin-itc')">
+          <div class="cval" id="fin-itc-total"></div>
+          <div class="cnote" id="fin-itc-hint" style="font-size:10px"></div>
+        </div>
+        <div class="section">
           <div class="stitle">Utility rate</div>
           <div id="fin-util-now" style="font-size:11px;line-height:1.5"></div>
           <div id="fin-rate-row" style="margin-top:8px">
@@ -1055,7 +1065,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
           </div>
         </div>
         <div class="section">
-          <div class="stitle">Tax credit and taxes</div>
+          <div class="stitle">Owner, taxes and credit check</div>
           <label>Owner of the system</label>
           <select id="fin-owner">
             <option value="biz" selected>Business that pays income tax</option>
@@ -1073,8 +1083,6 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
             <label class="fin-ck"><input type="checkbox" id="fin-domestic"><span>Enough US-made content (+10 points)</span></label>
             <label>Energy community (adds up to 10 points) <a href="https://energycommunities.gov/energy-community-tax-credit-bonus/" target="_blank" rel="noopener" style="color:var(--accent)">map ↗</a></label>
             <select id="fin-ec"><option value="auto" selected>From the address</option><option value="yes">Yes</option><option value="no">No</option></select>
-            <label>Credit rate (%)</label>
-            <input type="number" id="fin-itc" value="" placeholder="Automatic" step="1" min="0" max="70">
             <div class="cnote" id="fin-itc-info" style="margin-top:4px"></div>
           </div>
           <div class="cnote" id="fin-home-note" style="display:none;margin-top:6px">The homeowner credit (25D) ended for spending after 2025. A company that owns the system and sells the power (a PPA) can still qualify; the inputs above apply to it.</div>
