@@ -85,6 +85,42 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
 .cval{font-size:11px;color:var(--text);font-family:var(--mono);margin-top:2px}
 .cnote{font-size:9px;color:var(--muted);margin-top:10px;line-height:1.5}
 .cwarn{font-size:10px;color:#f5a742;margin-top:4px}
+/* ─ Equipment search ─ */
+#eq-pop{position:fixed;z-index:150;width:min(440px,calc(100vw - 16px));max-height:340px;overflow-y:auto;background:var(--surface2);border:1px solid var(--accent2);border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.5);display:none}
+#eq-pop.open{display:block}
+.eq-msg{padding:9px 12px;font-size:11px;line-height:1.45;color:var(--muted)}
+.eq-row{padding:7px 12px;border-top:1px solid var(--border);cursor:pointer;font-size:12px;color:var(--text);line-height:1.4;overflow-wrap:anywhere}
+.eq-row small{display:block;font-size:11px;color:var(--muted)}
+.eq-row.on{background:var(--border)}
+.eq-row[aria-disabled=true]{cursor:not-allowed;color:var(--muted)}
+.eq-filled{border-color:var(--green)!important}
+/* ─ Wire Schedule tab ─ */
+.ws-h{font-size:12px;font-weight:600;color:var(--text);margin:24px 0 10px}
+.ws-scroll{overflow-x:auto}
+.ws-t{border-collapse:collapse;width:100%;font-size:11px;color:var(--text);margin-top:8px}
+.ws-t th{text-align:left;font-weight:600;color:var(--muted);font-size:10px}
+.ws-t th,.ws-t td{padding:5px 10px 5px 0;border-bottom:1px solid var(--border);white-space:nowrap}
+.ws-t .sum td{font-weight:600;border-bottom:none}
+.ws-t small{color:var(--muted)}
+.ws-main{font-size:12px;margin-top:0}
+.ws-main th,.ws-main td{padding:8px 14px 8px 0}
+.ws-main td b{color:var(--green)}
+.ws-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr));gap:12px;align-items:start}
+.ws-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:12px 14px;min-width:0;overflow-x:auto}
+.ws-card summary{font-size:12px;font-weight:600;color:var(--text);cursor:pointer}
+.ws-step{display:grid;grid-template-columns:88px 1fr;gap:10px;font-size:11px;line-height:1.45;color:var(--text);margin-top:7px}
+.ws-step>span:first-child{color:var(--muted)}
+.ws-step em{font-style:normal;color:var(--muted);font-size:10px}
+.ws-chart{margin-top:12px}
+.ws-crow{display:grid;grid-template-columns:34px 1fr 48px 104px;gap:8px;align-items:center;font-size:11px;color:var(--muted);margin-top:5px}
+.ws-crow.pick{color:var(--text);font-weight:600}
+.ws-chead{font-size:10px}
+.ws-track{position:relative;height:12px;background:var(--surface2);border-radius:2px}
+.ws-track i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#5a6485}
+.ws-track i.pick{background:var(--green)}
+.ws-track i.bad{background:#f5a742}
+.ws-track b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text)}
+.ws-note{font-size:11px;line-height:1.6;color:var(--muted);margin-top:20px;max-width:900px}
 .cok{font-size:10px;color:#4fd98e;margin-top:4px}
 /* ─ Analysis Tab ─────────────────────────────────────────────────────────── */
 .tab-bar{display:flex;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;padding:0 10px}
@@ -324,14 +360,14 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
       <div><label>Mods/string</label><input type="number" id="mods" value="12" min="1" max="40" oninput="modsChanged()"></div>
     </div>
     <div class="row2">
-      <div><label>Module Wp</label><input type="number" id="modW" value="550" min="50" max="700" oninput="modWChanged()"></div>
+      <div><label>Module Wp</label><input type="number" id="modW" value="550" min="50" max="800" oninput="modWChanged()"></div>
       <div><label>Voc (V)</label><input type="number" id="voc" value="49.9" step="0.1" oninput="vocChanged()"></div>
     </div>
     <div class="row2">
       <div><label>Isc (A)</label><input type="number" id="isc" value="10.2" step="0.1" oninput="render()"></div>
     </div>
-    <label>Module make / model</label>
-    <input type="text" id="modModel" value="JA Solar 550W" oninput="render()">
+    <label>Module make / model <span style="font-size:9px;color:var(--muted);font-weight:400">← type to search specs</span></label>
+    <input type="text" data-eq="mod" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="eq-pop" placeholder="Search or type your own" id="modModel" value="JA Solar 550W" oninput="render()">
     <div class="stitle" style="margin-top:12px">String Combiner 1</div>
     <div class="trow"><span>Include combiner box</span><label class="tog"><input type="checkbox" id="hasCombiner" checked onchange="render()"><div class="ttrack"><div class="tthumb"></div></div></label></div>
     <label>Max DC voltage rating</label>
@@ -367,8 +403,8 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
     <div class="row2">
       <div><label>Quantity</label><input type="number" id="invCount" value="1" min="1" max="20" oninput="invCountChanged()"></div>
     </div>
-    <label>Make / model</label>
-    <input type="text" id="invModel" value="SMA Sunny Boy 10.0" oninput="invModelChanged()">
+    <label>Make / model <span style="font-size:9px;color:var(--muted);font-weight:400">← type to search specs</span></label>
+    <input type="text" data-eq="inv" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="eq-pop" placeholder="Search or type your own" id="invModel" value="SMA Sunny Boy 10.0" oninput="invModelChanged()">
     </div><!-- end arr1-body -->
   </div>
   <!-- Additional PV arrays (generated by addArray(); each mirrors Array 1 until edited) -->
@@ -921,18 +957,12 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
     <div style="padding:24px 28px;overflow-y:auto;flex:1;box-sizing:border-box">
       <h2 style="margin:0 0 16px;font-size:15px;font-weight:600;color:var(--text)">Wire &amp; Conduit Schedule</h2>
       <div id="conduit-content"></div>
-      <div class="cnote" style="margin-top:8px">Cu THWN-2 · 75 °C ampacity · EMT 40% fill · EGC per NEC 250.122</div>
-      <div class="cnote">Comms: Cat6 · NEC Art. 800 / 725 Class 2 · EMT 40% fill</div>
-      <div class="sec-subtitle" style="margin:14px 0 6px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Roof → Electrical Room</div>
-      <div id="roof-branch-row" style="display:none">
-        <div class="crow">Inv → combiner (per inverter)</div>
-        <div class="cval" id="c-roof-branch">--</div>
-      </div>
-      <div class="crow" id="c-roof-main-lbl">Direct runs (inverters → elec. room)</div>
-      <div class="cval" id="c-roof-main">--</div>
-      <div class="crow">PV communications (inverter → DAS)</div>
-      <div class="cval" id="c-roof-comm">--</div>
-      <div class="cnote">Cu THWN-2 · 75 °C · EMT 40% fill · Comms: NEC Art. 800 / 725 Class 2</div>
+      <h3 class="ws-h">How each size was calculated</h3>
+      <div id="ws-cards" class="ws-grid"></div>
+      <h3 class="ws-h">Reference tables</h3>
+      <div id="ws-ref" class="ws-grid"></div>
+      <div class="ws-note"><b>Assumes:</b> copper THWN-2, 75 °C terminals, a full-size neutral in every AC conduit, and one ground per conduit.<br>
+      <b>Not included, and may need larger wire or conduit:</b> rooftop heat derating, voltage drop, more than three current-carrying wires in a conduit, and number of bends. Final sizing by the electrician of record.</div>
     </div>
   </div>
 </main>
@@ -1514,14 +1544,14 @@ function arrSectionHtml(n){
       <div><label>Mods/string</label><input type="number" id="${a}mods" value="12" min="1" max="40" oninput="arrModsChanged(${n})"></div>
     </div>
     <div class="row2">
-      <div><label>Module Wp</label><input type="number" id="${a}modW" value="550" min="50" max="700" oninput="arrModWChanged(${n})"></div>
+      <div><label>Module Wp</label><input type="number" id="${a}modW" value="550" min="50" max="800" oninput="arrModWChanged(${n})"></div>
       <div><label>Voc (V)</label><input type="number" id="${a}voc" value="49.9" step="0.1" oninput="arrVocChanged(${n})"></div>
     </div>
     <div class="row2">
       <div><label>Isc (A)</label><input type="number" id="${a}isc" value="10.2" step="0.1" oninput="render()"></div>
     </div>
-    <label>Module make / model</label>
-    <input type="text" id="${a}modModel" value="JA Solar 550W" oninput="render()">
+    <label>Module make / model <span style="font-size:9px;color:var(--muted);font-weight:400">← type to search specs</span></label>
+    <input type="text" data-eq="mod" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="eq-pop" placeholder="Search or type your own" id="${a}modModel" value="JA Solar 550W" oninput="render()">
     <div class="stitle" style="margin-top:12px">String Combiner ${n}</div>
     <div class="trow"><span>Include combiner box</span><label class="tog"><input type="checkbox" id="${a}hasCombiner" checked onchange="render()"><div class="ttrack"><div class="tthumb"></div></div></label></div>
     <label>Max DC voltage rating</label>
@@ -1556,8 +1586,8 @@ function arrSectionHtml(n){
     <div class="row2">
       <div><label>Quantity</label><input type="number" id="${a}invCount" value="1" min="1" max="20" oninput="arrInvCountChanged(${n})"></div>
     </div>
-    <label>Make / model</label>
-    <input type="text" id="${a}invModel" value="SMA Sunny Boy 10.0" oninput="render()">
+    <label>Make / model <span style="font-size:9px;color:var(--muted);font-weight:400">← type to search specs</span></label>
+    <input type="text" data-eq="inv" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="eq-pop" placeholder="Search or type your own" id="${a}invModel" value="SMA Sunny Boy 10.0" oninput="render()">
     </div><!-- end arr${n}-fields -->
     </div><!-- end arr${n}-body -->
   </div>`;
@@ -1586,10 +1616,11 @@ function remirrorArray(n){
   [_lastAutoInvKw,_lastAutoInvV,_lastAutoInvCount,_lastAutoInvModel,_lastAutoCombV].forEach(o=>{o[n]=null;});
   arrSyncAll(); render(); saveState();
 }
+function _arrUnlink(n){ if(arrMirrored(n)){ _modCountFixed[n]=_modCountFixed[1]; _arrSetMirror(n,false); } }
 // Any user edit inside a generated array's fields makes that array independent
 function _arrWatchEdits(n){
   const fields=$('arr'+n+'-fields'); if(!fields) return;
-  const unlink=()=>{ if(arrMirrored(n)){ _modCountFixed[n]=_modCountFixed[1]; _arrSetMirror(n,false); } };
+  const unlink=()=>_arrUnlink(n);
   fields.addEventListener('input',unlink,true);
   fields.addEventListener('change',unlink,true);
 }
@@ -1665,7 +1696,7 @@ const MONITORING_DB = [
     platform:'SolarEdge Monitoring', gateway:'SolarEdge Cloud (built-in)' },
   { keys:['enphase','iq7','iq8','iq6','iq5','m215','m250','s230'],
     platform:'Enphase Enlighten', gateway:'Enphase IQ Gateway' },
-  { keys:['fronius','primo','symo','gen24','galvo','eco'],
+  { keys:['fronius','primo','symo','gen24','galvo','eco '],
     platform:'Fronius Solar.web', gateway:'Fronius Datamanager 2.0' },
   { keys:['sungrow','sg5','sg10','sg15','sg20','sg25','sg30','sg50','sg80','sg100','sg110','sg125','sg250','sh5','sh8','sh10'],
     platform:'Sungrow iSolarCloud', gateway:'Sungrow Logger1000' },
@@ -1699,7 +1730,7 @@ const MONITORING_DB = [
     platform:'Ingeteam Monitoring', gateway:'Ingeteam Datalogger' },
   { keys:['power electronics','pe750','pe700','pe300'],
     platform:'PE Remote Monitoring', gateway:'PE Data Logger' },
-  { keys:['chint','gnx','cps'],
+  { keys:['chint','gnx','cps '],
     platform:'ChintPower Cloud', gateway:'Chint Data Logger' },
   { keys:['deye','saj-'],
     platform:'Deye / SAJ Cloud', gateway:'WiFi/LAN Module' },
@@ -1708,7 +1739,8 @@ const MONITORING_DB = [
 function detectMonitoring(model) {
   const m = (model || '').toLowerCase();
   for (const entry of MONITORING_DB) {
-    if (entry.keys.some(k => m.includes(k))) return entry;
+    // Keys count only at the start of a word, so "CSI Solar" is not read as SMA's "SI"
+    if (entry.keys.some(k => { for(let i=m.indexOf(k);i>=0;i=m.indexOf(k,i+1)) if(i===0||!/[a-z0-9]/.test(m[i-1])) return true; return false; })) return entry;
   }
   return null;
 }
@@ -1726,6 +1758,129 @@ function invModelChanged() {
   if (gn) gn.textContent = det ? `Gateway: ${det.gateway}` : '';
   render();
 }
+
+// ── Equipment search ─────────────────────────────────────────────────────────
+// The make/model boxes search saved copies of the CEC equipment lists (data/*.js, rebuilt by
+// scripts/update-equipment.mjs). Picking an entry fills the spec fields; every field stays editable.
+const EQ={
+  mod:{file:'data/modules.js',global:'EQ_MODULES',what:'modules',eg:'“ja solar 595”'},
+  inv:{file:'data/inverters.js',global:'EQ_INVERTERS',what:'inverters',eg:'“solaredge 10kw” or “stp 50”'},
+};
+const EQ_MAX=40;
+const EQ_MICRO=/^(QT2|DS3|QS1|YC|HMT?-|BDM-|HYX-M|DPI|D\d+-M)/;
+let _eq=null; // the open search: {el,kind,n,hits,at}
+const _eqNorm=t=>String(t).toLowerCase().replace(/[^a-z0-9.]/g,'');
+const _eqMaker=m=>m.replace(/[ ,]+(Inc|LLC|Co\.? ?,?Ltd|CoLtd|Ltd|Limited|GmbH|Corp|Corporation|Company Limited|SA)\.?$/i,'').trim();
+const _eqName=r=>`${_eqMaker(r[0])} ${r[1]}`.replace(/ \((?:208|240|277|480|600)V\)/,'');
+function _eqLoad(kind){
+  const d=EQ[kind];
+  if(d.rows) return Promise.resolve();
+  return _loadScript(d.file).then(()=>{
+    const src=window[d.global];
+    d.listed=src.listed; d.keys=src.rows.map(r=>_eqNorm(r[0]+r[1])); d.rows=src.rows;
+  });
+}
+function eqSearch(kind,query){
+  const d=EQ[kind], watts=[];
+  const q=query.toLowerCase().replace(/sunny\s*boy/g,'sma sb').replace(/sunny\s*tripower/g,'sma stp')
+    .replace(/(\d+(?:\.\d+)?)\s*(kw|wp?)\b/g,(_,x,u)=>{ watts.push(kind==='mod'?(u==='kw'?x*1000:+x):(u==='kw'?+x:x/1000)); return ' '; });
+  const words=q.split(/\s+/).map(_eqNorm).filter(Boolean);
+  if(!words.length&&!watts.length) return null;
+  const hits=[];
+  d.rows.forEach((r,i)=>{
+    const key=d.keys[i], size=r[2];
+    if(!watts.every(w=>Math.abs(size-w)<=w*0.02)) return;
+    if(!words.every(w=>key.includes(w)||(+w===size))) return;
+    let score=0;
+    const model=_eqNorm(r[1]);
+    words.forEach(w=>{ if(key.startsWith(w)) score+=2; if(model.startsWith(w)) score+=2; if(+w===size) score+=3; });
+    watts.forEach(w=>{ score-=Math.abs(size-w)/w*50; });
+    if(kind==='inv'&&r[6][0]==='!') score-=100; // entries the app cannot use go last
+    hits.push([score,i]);
+  });
+  hits.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+  return hits.map(h=>d.rows[h[1]]);
+}
+function _eqPop(){
+  let p=$('eq-pop');
+  if(!p){
+    p=document.createElement('div'); p.id='eq-pop'; p.setAttribute('role','listbox'); p.setAttribute('aria-label','Matching equipment');
+    p.addEventListener('mousedown',e=>{ // before blur closes the list; a scrollbar drag must not pick anything
+      e.preventDefault();
+      const row=e.target.closest('.eq-row'); if(row) eqPick(+row.dataset.i);
+    });
+    document.body.appendChild(p);
+  }
+  return p;
+}
+function eqClose(){ if(!_eq) return; _eq.el.setAttribute('aria-expanded','false'); _eq.el.removeAttribute('aria-activedescendant'); _eq=null; _eqPop().classList.remove('open'); }
+function _eqPlace(){
+  const p=_eqPop(), b=_eq.el.getBoundingClientRect(), below=innerHeight-b.bottom;
+  p.style.left=Math.max(8,Math.min(b.left,innerWidth-p.offsetWidth-8))+'px';
+  p.style.top=(below>=Math.min(p.offsetHeight,220)+8?b.bottom+4:Math.max(8,b.top-p.offsetHeight-4))+'px';
+}
+function _eqDraw(html){ const p=_eqPop(); p.innerHTML=html; p.classList.add('open'); p.scrollTop=0; _eq.el.setAttribute('aria-expanded','true'); _eqPlace(); }
+function eqOpen(el,typed){
+  const kind=el.dataset.eq, m=el.id.match(/^a(\d)/), d=EQ[kind];
+  const me=_eq={el,kind,n:m?+m[1]:1,hits:[],at:-1};
+  if(!d.rows) _eqDraw('<div class="eq-msg">Loading equipment list…</div>');
+  _eqLoad(kind).then(()=>{
+    if(_eq!==me) return;
+    const found=typed?eqSearch(kind,el.value):null;
+    if(!found){ _eqDraw(`<div class="eq-msg">Search ${d.rows.length.toLocaleString()} ${d.what} by maker, model or size, e.g. ${d.eg}. Picking one fills in its specs.<br>CEC list to ${d.listed}</div>`); return; }
+    if(!found.length){ _eqDraw(`<div class="eq-msg">No match. Your text is kept as the model name; enter the specs by hand.</div>`); return; }
+    me.hits=found.slice(0,EQ_MAX);
+    _eqDraw(me.hits.map((r,i)=>{
+      const no=kind==='inv'&&r[6][0]==='!';
+      const info=kind==='mod'?`${r[2]} W · Isc ${r[3]} A · Voc ${r[4]} V · Voc temp. ${r[5]}%/°C`
+        :`${r[2]} kW · ${no?esc(r[6].slice(1)):r[6]}${r[4]?` · MPPT ${r[3]}–${r[4]} V`:''}${r[5]?' · hybrid':''}`;
+      return `<div class="eq-row" role="option" id="eq-${i}" data-i="${i}" aria-selected="false"${no?' aria-disabled="true"':''}>${esc(_eqName(r))}<small>${info}</small></div>`;
+    }).join('')+(found.length>EQ_MAX?`<div class="eq-msg">Showing ${EQ_MAX} of ${found.length.toLocaleString()}. Add the model or size to narrow it down.</div>`:''));
+  }).catch(()=>{ if(_eq===me) _eqDraw('<div class="eq-msg">Equipment list could not load. You can still type the model and specs by hand.</div>'); });
+}
+function _eqMove(step){
+  const rows=[..._eqPop().querySelectorAll('.eq-row')]; if(!rows.length) return;
+  if(rows[_eq.at]){ rows[_eq.at].classList.remove('on'); rows[_eq.at].setAttribute('aria-selected','false'); }
+  _eq.at=(_eq.at+step+rows.length+(_eq.at<0&&step<0?1:0))%rows.length;
+  const r=rows[_eq.at]; r.classList.add('on'); r.setAttribute('aria-selected','true'); r.scrollIntoView({block:'nearest'});
+  _eq.el.setAttribute('aria-activedescendant',r.id);
+}
+function eqPick(i){
+  const {kind,n,hits}=_eq, r=hits[i];
+  if(!r||(kind==='inv'&&r[6][0]==='!')) return;
+  eqClose();
+  if(n>1) _arrUnlink(n);
+  const filled=[], set=(f,val)=>{ const el=a$(n,f); if(el){ el.value=val; filled.push(el); } };
+  if(kind==='mod'){
+    set('modModel',_eqName(r)); set('modW',r[2]); set('isc',r[3]); set('voc',r[4]);
+    // Re-string for the new wattage and Voc, exactly as if they had been typed
+    if(+agv(n,'systemKw')>0||+agv(n,'numMods')>0) arrModWChanged(n); else arrVocChanged(n);
+  } else {
+    set('invModel',_eqName(r)); set('invV',r[6]); set('invKw',r[2]);
+    _lastAutoInvModel[n]=_lastAutoInvV[n]=-1; // chosen by the user: auto-fill must leave these alone
+    const micro=r[2]<1||EQ_MICRO.test(r[1]), type=agv(n,'invType');
+    if(micro!==(type==='micro')){ set('invType',micro?'micro':'string'); if(n===1) invTypeChanged(); }
+    if(n===1){
+      const pf=$('monitorPlatform');
+      if(pf&&pf.value===_lastAutoPlatform&&!detectMonitoring(gv('invModel'))) pf.value=_lastAutoPlatform=''; // was for the previous brand
+      invModelChanged();
+    }
+    arrInvKwChanged(n); // sets the quantity, then redraws
+  }
+  filled.forEach(el=>el.classList.add('eq-filled'));
+  setTimeout(()=>filled.forEach(el=>el.classList.remove('eq-filled')),1500);
+}
+document.addEventListener('focusin',e=>{ if(e.target.dataset&&e.target.dataset.eq){ e.target.select(); eqOpen(e.target,false); } else eqClose(); });
+document.addEventListener('focusout',e=>{ if(_eq&&e.target===_eq.el) eqClose(); });
+document.addEventListener('input',e=>{ if(e.target.dataset&&e.target.dataset.eq&&document.activeElement===e.target) eqOpen(e.target,true); });
+document.addEventListener('keydown',e=>{
+  if(!_eq||e.target!==_eq.el) return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); _eqMove(e.key==='ArrowDown'?1:-1); }
+  else if(e.key==='Enter'&&_eq.at>=0){ e.preventDefault(); eqPick(_eq.at); }
+  else if(e.key==='Escape'){ e.stopPropagation(); eqClose(); }
+},true);
+document.addEventListener('scroll',e=>{ if(_eq&&e.target.id!=='eq-pop') _eqPlace(); },true);
+window.addEventListener('resize',()=>{ if(_eq) _eqPlace(); });
 
 // Standard inverter BOD — nearest model is auto-suggested when unit kW changes.
 // User can always type to override; auto-fill only applies while the field still
@@ -1797,6 +1952,9 @@ function autoFillInvCount(n, totalAcKw){
     const err = Math.abs(count * inv.kw - totalAcKw) / totalAcKw;
     if(err < bestErr){ bestErr = err; bestCount = count; bestUnitKw = inv.kw; }
   }
+  // A unit size chosen by the user is kept, so count for that size rather than the closest standard one
+  const kwNow = kwEl ? +kwEl.value : 0;
+  if(kwNow > 0 && _lastAutoInvKw[n] !== null && kwNow !== _lastAutoInvKw[n]) bestCount = Math.max(1, Math.round(totalAcKw / kwNow));
   if(+countEl.value === _lastAutoInvCount[n] || _lastAutoInvCount[n] === null){
     countEl.value = bestCount;
     _lastAutoInvCount[n] = bestCount;
@@ -1843,12 +2001,18 @@ const WIRE_AMP=[
   {awg:'700 kcmil',amps:460,area:0.9887},{awg:'750 kcmil',amps:475,area:1.0496},
   {awg:'1000 kcmil',amps:545,area:1.3478}
 ]; // NEC 310.16 75°C Cu (14–10 AWG capped per 240.4(D)) · Ch.9 Table 5 THWN-2 areas (in²)
-// NEC Ch.9 Table 4 — EMT, 40% fill (in²)
-const EMT_FILL=[
-  {size:'½"',f:0.122},{size:'¾"',f:0.213},{size:'1"',f:0.346},
-  {size:'1¼"',f:0.598},{size:'1½"',f:0.814},{size:'2"',f:1.342},
-  {size:'2½"',f:2.343},{size:'3"',f:3.538},{size:'3½"',f:4.618},{size:'4"',f:5.901}
+// NEC Ch.9 Table 4 — EMT internal area and allowed fill (in²). Ch.9 Table 1 sets the percentage by the
+// number of conductors or cables inside: one = 53%, two = 31%, three or more = 40%.
+const EMT=[
+  {size:'½"', tot:0.304, one:0.161,two:0.094,f:0.122},{size:'¾"', tot:0.533, one:0.283,two:0.165,f:0.213},
+  {size:'1"', tot:0.864, one:0.458,two:0.268,f:0.346},{size:'1¼"',tot:1.496, one:0.793,two:0.464,f:0.598},
+  {size:'1½"',tot:2.036, one:1.079,two:0.631,f:0.814},{size:'2"', tot:3.356, one:1.778,two:1.040,f:1.342},
+  {size:'2½"',tot:5.858, one:3.105,two:1.816,f:2.343},{size:'3"', tot:8.846, one:4.688,two:2.742,f:3.538},
+  {size:'3½"',tot:11.545,one:6.119,two:3.579,f:4.618},{size:'4"', tot:14.753,one:7.819,two:4.573,f:5.901}
 ];
+const CAT6_AREA=0.0594; // in², for a 0.275" OD cable
+// NEC Table 250.122 — copper equipment grounding conductor by overcurrent device rating
+const EGC_TABLE=[{a:15,awg:'14'},{a:20,awg:'12'},{a:60,awg:'10'},{a:100,awg:'8'},{a:200,awg:'6'},{a:300,awg:'4'},{a:400,awg:'3'},{a:500,awg:'2'},{a:600,awg:'1'},{a:800,awg:'1/0'},{a:1000,awg:'2/0'},{a:1200,awg:'3/0'},{a:1600,awg:'4/0'},{a:2000,awg:'250 kcmil'},{a:2500,awg:'350 kcmil'},{a:3000,awg:'400 kcmil'},{a:4000,awg:'500 kcmil'},{a:5000,awg:'700 kcmil'},{a:6000,awg:'800 kcmil'}];
 function wireFor(a){return WIRE_AMP.find(w=>w.amps>=a)||WIRE_AMP[WIRE_AMP.length-1];}
 function wireForParallel(a){
   const single=WIRE_AMP.find(w=>w.amps>=a);
@@ -1859,57 +2023,113 @@ function wireForParallel(a){
 }
 function awgStr(w){ return (w.sets>1?`${w.sets}× `:'')+(/kcmil/.test(w.awg)?w.awg:('#'+w.awg+' AWG')); }          // "#4 AWG" / "350 kcmil"
 function wireLbl(w){const c=/kcmil/.test(w.awg)?w.awg:('#'+w.awg);return w.sets>1?`${w.sets}× ${c} THWN-2`:`${c} THWN-2`;}
-function conduitFor(n,wireArea){const tot=n*wireArea;return(EMT_FILL.find(c=>c.f>=tot)||EMT_FILL[EMT_FILL.length-1]).size;}
+// Overcurrent device for a circuit that already includes its 125% factor(s)
+function ocpdFor(a){const r=Math.ceil(a-1e-6);return STANDARD_BREAKERS.find(b=>b>=r)||[2500,3000,4000,5000].find(b=>b>=r)||6000;}
+// Conductor for a circuit. Up to 800 A the next larger standard breaker is allowed (NEC 240.4(B));
+// above 800 A the conductors must carry the full breaker rating (240.4(C)).
+// minSets splits the load over at least that many parallel sets (1/0 or larger, NEC 310.10(G)).
+function wireForCircuit(a,minSets=1){
+  const o=ocpdFor(a), need=(o>800?Math.max(a,o):a)-1e-6;
+  if(minSets<2) return wireForParallel(need);
+  const from=WIRE_AMP.findIndex(w=>w.awg==='1/0');
+  return{...WIRE_AMP.slice(from).find(w=>w.amps>=need/minSets),sets:minSets};
+}
+function egcAwg(ocpdA){return (EGC_TABLE.find(r=>r.a>=ocpdA)||EGC_TABLE[EGC_TABLE.length-1]).awg;}
+function egcWire(ocpdA,phase){
+  const awg=egcAwg(ocpdA);
+  const w=WIRE_AMP.find(x=>x.awg===awg)||{awg,area:1.1214}; // 800 kcmil is not in the ampacity list
+  return phase&&w.area>phase.area?{awg:phase.awg,area:phase.area}:{awg:w.awg,area:w.area}; // never larger than the phase wires (250.122(A))
+}
+// Smallest EMT for one conduit's contents. parts: [{role,n,awg,area}]. fit is null when even 4" is too small.
+function conduitFill(parts){
+  const n=parts.reduce((t,p)=>t+p.n,0), area=parts.reduce((t,p)=>t+p.n*p.area,0);
+  const col=n===1?'one':n===2?'two':'f', limit=n===1?53:n===2?31:40;
+  const fit=EMT.find(c=>c[col]>=area-1e-9)||null;
+  return{parts,n,area,col,limit,fit,size:fit?fit.size:'>4"',pct:fit?area/fit.tot*100:null};
+}
+// n cables of one kind; splits across several conduits when one 4" cannot hold them
+function cableFill(n,area,role){
+  let qty=1,c;
+  do{ c=conduitFill([{role,n:Math.ceil(n/qty),area}]); }while(!c.fit&&++qty<=n);
+  return{...c,qty};
+}
+// One power circuit: required amps → breaker → conductor → ground → conduit
+function powerCircuit(o){
+  const ocpd=ocpdFor(o.amps);
+  let wire=wireForCircuit(o.amps), egc, cond;
+  for(;;){
+    egc=egcWire(ocpd,wire);
+    cond=conduitFill(o.cond.map(([role,n])=>({role,n,awg:wire.awg,area:wire.area})).concat({role:'Ground (EGC)',n:1,awg:egc.awg,area:egc.area}));
+    if(cond.fit||(wire.sets||1)>=30) break;
+    wire=wireForCircuit(o.amps,(wire.sets||1)+1); // too full for 4" EMT: add a parallel set of smaller wire
+  }
+  const need=wire.sets||1;                       // one conduit per parallel set (NEC 300.3(B), 310.10(G))
+  return{...o,ocpd,wire,egc,need,qty:Math.max(o.minQty||1,need),count:o.count||1,cond};
+}
 // Conduit notes shown in the SLD's NEC box and on the Project Report — one source so both always match.
 // Returns an array of plain-text lines (numbered). `withNec` appends NEC article references.
 function conduitNoteLines(v,withNec){
-  const CAT6_AREA=0.0594;
-  const cs=(v.arrays||[v]).map(conduitRows); // one conduit calc per array
-  const c1=cs[0];
-  const hasAcCombiner=gc('hasAcCombiner');
-  const roofTotalAcA=cs.reduce((t,c)=>t+c.perInvAcA*c.invCount,0);
-  const roofTotalAcW=wireForParallel(roofTotalAcA);
-  const roofCommRuns=cs.reduce((t,c)=>t+c.invCount,0);
-  const roofCommCond=conduitFor(roofCommRuns,CAT6_AREA);
+  const s=conduitSchedule(v);
   // Conduit notes state quantity · trade size · type only — ampacity lives in SYSTEM INFORMATION
-  const acMult=+gv('acConduitMult')||1;
   let acNote;
-  if(hasAcCombiner){
-    // One raceway per parallel conductor set (NEC 310.10(G)); user multiplier can add more
-    const runs=Math.max(acMult,roofTotalAcW.sets||1);
-    acNote=`Provide ${runs}× ${conduitFor(c1.acConds,roofTotalAcW.area)} EMT for AC power, roof → elec. room`;
-  } else if(cs.length>1){
-    const parts=cs.map((c,i)=>`${c.acPerInv*c.invCount}× ${conduitFor(c.acConds,c.perInvAcW.area)} EMT (A${i+1})`);
+  if(s.combiner) acNote=`Provide ${s.main.qty}× ${s.main.cond.size} EMT for AC power, roof → elec. room`;
+  else {
+    const parts=s.arrays.map((c,i)=>`${c.ac.qty*c.ac.count}× ${c.ac.cond.size} EMT${s.arrays.length>1?` (A${i+1})`:''}`);
     acNote=`Provide ${parts.join(' + ')} for AC power, roof → elec. room`;
-  } else {
-    acNote=`Provide ${c1.acPerInv*c1.invCount}× ${conduitFor(c1.acConds,c1.perInvAcW.area)} EMT for AC power, roof → elec. room`;
   }
   return [
     `1.  ${acNote}`,
-    `2.  Provide 1× ${roofCommCond} EMT for PV inverter communications, roof → elec. room${withNec?' · NEC Art. 800':''}`,
+    `2.  Provide ${s.comm.qty}× ${s.comm.size} EMT for PV inverter communications, roof → elec. room${withNec?' · NEC Art. 800':''}`,
     '3.  DC wiring & conduit by PV installer',
     `4.  AC conduit/raceway: label as PV power source${withNec?' — NEC 690.56 / 705.10':''}`,
   ];
 }
-// Compute conduit sizing data for one array config object
+// AC conductors that share a conduit, before the ground
+function acCond(invV){
+  if(invV.includes('3ph')) return [['Phase',3],['Neutral',1]];
+  return invV.startsWith('120')?[['Hot',1],['Neutral',1]]:[['Hot',2],['Neutral',1]];
+}
+// Compute the circuits (string, DC output, AC output) for one array config object
 function conduitRows(cfg){
   const invV=cfg.invV||'480VAC 3ph';
   const invVolts=invV.startsWith('120')?120:invV.startsWith('240')?240:invV.startsWith('208')?208:invV.startsWith('600')?600:480;
   const is3ph=invV.includes('3ph');
-  const acConds=is3ph?4:3;
   const invCount=Math.max(1,cfg.invCount||1);
-  const strA=cfg.isc*1.5625;                 // NEC 690.8(A)(1) ×1.25 · 690.8(B)(1) ×1.25
-  const strW=wireFor(strA);
   const strPerInv=Math.ceil(cfg.strings/invCount); // strings are split across the inverters
-  const dcA=strPerInv*cfg.isc*1.5625;         // combiner → inverter, per inverter
-  const dcW=wireForParallel(dcA);
-  const perInvAcA=(cfg.invKw*1000)/(invVolts*(is3ph?1.732:1))*1.25;
-  const perInvAcW=wireForParallel(perInvAcA);
-  // One raceway per parallel conductor set (NEC 310.10(G)); the user multiplier can add more
-  const acPerInv=Math.max(+gv('acConduitMult')||1,perInvAcW.sets);
-  const CAT6_AREA=0.0594;
-  const commCond=conduitFor(invCount,CAT6_AREA);
-  return{strA,strW,dcA,dcW,strPerInv,perInvAcA,perInvAcW,acPerInv,acConds,invCount,commCond};
+  const strA=cfg.isc*1.5625;                 // NEC 690.8(A)(1) ×1.25 · 690.8(B)(1) ×1.25
+  const dcA=strPerInv*strA;                   // combiner → inverter, per inverter
+  const invA=(cfg.invKw*1000)/(invVolts*(is3ph?1.732:1));
+  const perInvAcA=invA*1.25;
+  const f=x=>x.toFixed(1), dcCond=[['Positive',1],['Negative',1]];
+  const perInv=invCount>1?' (per inverter)':'';
+  const str=powerCircuit({key:'str',name:'PV string (per string)',amps:strA,cond:dcCond,volts:cfg.combV,dc:true,
+    math:`${cfg.isc} A Isc × 1.25 × 1.25 = ${f(strA)} A`,ref:'NEC 690.8(A) and (B)'});
+  const dc=powerCircuit({key:'dc',name:`${cfg.hasCombiner?'DC combiner':'DC disconnect'} → inverter${perInv}`,amps:dcA,cond:dcCond,count:invCount,volts:cfg.combV,dc:true,
+    math:`${strPerInv} string${strPerInv>1?'s':''} × ${cfg.isc} A Isc × 1.25 × 1.25 = ${f(dcA)} A`,ref:'NEC 690.8(A) and (B)'});
+  // Without a roof combiner this run goes to the electrical room, so the conduit-quantity setting applies to it
+  const roofComb=gc('hasAcCombiner');
+  const micro=cfg.invType==='micro';
+  // Microinverters are daisy-chained on 20 A branch circuits, loaded to 80% (16 A)
+  const perBranch=micro?Math.min(invCount,Math.max(1,Math.floor(16/invA+1e-9))):1, branchA=perBranch*invA;
+  const ac=micro?powerCircuit({key:'ac',name:`Microinverter branch → ${roofComb?'AC combiner':'elec. room'} (per branch)`,amps:branchA*1.25,cond:acCond(invV),count:Math.ceil(invCount/perBranch),
+    minQty:roofComb?1:(+gv('acConduitMult')||1),
+    math:`up to ${perBranch} × ${invA.toFixed(2)} A per 20 A branch = ${f(branchA)} A; × 1.25 = ${f(branchA*1.25)} A`,ref:'NEC 690.8(B)'})
+  :powerCircuit({key:'ac',name:`Inverter → ${roofComb?'AC combiner':'elec. room'}${perInv}`,amps:perInvAcA,cond:acCond(invV),count:invCount,
+    minQty:roofComb?1:(+gv('acConduitMult')||1),
+    math:`${cfg.invKw} kW ÷ ${invVolts} V${is3ph?' ÷ 1.732':''} = ${f(invA)} A; × 1.25 = ${f(perInvAcA)} A`,ref:'NEC 690.8(B)'});
+  return{str,dc,ac,strW:str.wire,dcA,dcW:dc.wire,strPerInv,perInvAcA,perInvAcW:ac.wire,invCount,micro,comms:micro?1:invCount};
+}
+// Every conduit on the project. The SLD notes, Project Report and Wire Schedule all read from here.
+function conduitSchedule(v){
+  const list=v.arrays||[v], arrays=list.map(conduitRows), combiner=gc('hasAcCombiner');
+  const totA=arrays.reduce((t,c)=>t+c.perInvAcA*c.invCount,0), totInv=arrays.reduce((t,c)=>t+c.invCount,0), totComm=arrays.reduce((t,c)=>t+c.comms,0);
+  const conds=list.map(a=>acCond(a.invV||'480VAC 3ph'));
+  const cond=conds.reduce((b,c)=>c.reduce((t,x)=>t+x[1],0)>b.reduce((t,x)=>t+x[1],0)?c:b);
+  const terms=arrays.map(c=>`${c.invCount>1?c.invCount+' × ':''}${c.perInvAcA.toFixed(1)} A`).join(' + ');
+  const main=powerCircuit({key:'main',name:combiner?'AC combiner → elec. room':'Combined AC in elec. room → panel',amps:totA,cond,
+    minQty:combiner?(+gv('acConduitMult')||1):1,
+    math:totInv>1?`${terms} = ${totA.toFixed(1)} A (125% already included)`:`${totA.toFixed(1)} A, same as the inverter output`,ref:'NEC 690.8(B)'});
+  return{arrays,combiner,main:combiner||totInv>1?main:null,totInv,totComm,comm:cableFill(totComm,CAT6_AREA,'Cat6 cable')};
 }
 
 const STANDARD_BREAKERS=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125,150,175,200,225,250,300,350,400,450,500,600,700,800,1000,1200,1600,2000];
@@ -2053,7 +2273,7 @@ function renderPVArray(v, cx, startY, compact=false) {
     : `${v.strings} Strings · ${v.mods} Mods/string · ${arrayKw} kWp · ${esc(v.modModel)}`;
   const titleShift = compact ? 10 : 0;
   s += `<text x="${cx}" y="${envY - 16 - titleShift}" style="fill:#1a2040;font-family:'Avenir Next','Avenir',sans-serif;font-size:13px;font-weight:500" text-anchor="middle">${esc(arrLabel)}</text>`;
-  s += `<text x="${cx}" y="${envY - 4 - titleShift}" style="fill:#4a5580;font-family:'Avenir Next','Avenir',sans-serif;font-size:10px" text-anchor="middle">${stringSub}</text>`;
+  s += `<text x="${cx}" y="${envY - 4 - titleShift}" style="fill:#4a5580;font-family:'Avenir Next','Avenir',sans-serif;font-size:10px" text-anchor="middle"${sldFitAttr(stringSub,10,compact?356:404)}>${stringSub}</text>`; // keeps long model names inside the column
 
   // Draw each symbol side by side
   for (let i = 0; i < showCount; i++) {
@@ -2137,10 +2357,6 @@ function spdSym(cx,y,isAc,side,info,armLen){
   const infoTxt=_showNec?info:_stripSpec(info||'');
   if(infoTxt) s+=`<text x="${lbx}" y="${_showNec?y+24:y+14}" style="fill:#909090;font-family:'Avenir Next','Avenir',sans-serif;font-size:7.5px" text-anchor="${anchor}">${esc(infoTxt)}</text>`;
   return s;
-}
-function egcAwg(ocpdA){
-  const tbl=[{a:15,awg:'14'},{a:20,awg:'12'},{a:60,awg:'10'},{a:100,awg:'8'},{a:200,awg:'6'},{a:300,awg:'4'},{a:400,awg:'3'},{a:500,awg:'2'},{a:600,awg:'1'},{a:800,awg:'1/0'},{a:1000,awg:'2/0'},{a:1200,awg:'3/0'},{a:1600,awg:'4/0'}];
-  return (tbl.find(r=>r.a>=ocpdA)||tbl[tbl.length-1]).awg;
 }
 function discBox(x,y,w,h,fill,stroke,label,sub,sub2){
   let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
@@ -3141,7 +3357,7 @@ function renderArrayColumn(cfg, cx, startY, compact=false) {
   // Sub-text lines
   const subY0=y+topPad+titleH+symGap+invSymH+symGap;
   subLines.forEach((line,i)=>{
-    s.push(`<text x="${cx}" y="${subY0+subLH*(i+1)}" class="sld-sub" text-anchor="middle">${esc(line)}</text>`);
+    s.push(`<text x="${cx}" y="${subY0+subLH*(i+1)}" class="sld-sub" text-anchor="middle"${sldFitAttr(line,11,invBW-12)}>${esc(line)}</text>`);
   });
 
   // NEC compliance note at bottom
@@ -3479,7 +3695,7 @@ function render(){
   el.push(`<text x="16" y="${breakY+11}" style="${zoneStyle}">ELECTRICAL ROOM</text>`);
 
   // AC Disconnect / LV AC Switchgear (feeder injection)
-  const acMainWire=wireForParallel(totalInvAcA*1.25);
+  const _cs=conduitSchedule(v), acMainWire=(_cs.main||_cs.arrays[0].ac).wire; // same wire as the Wire Schedule
   el.push(wireAC(MCX,y,MCX,y+W));
   if(_showWire) el.push(wlabel(MCX-4,gc('hasAcCombiner')?y+W-8:y+W/2-16,wireLbl(acMainWire),true,'end'));
   y+=W;
@@ -3791,7 +4007,7 @@ function render(){
     el.push(gndSym(gx+12,panelBot-20));
     if(_showWire){
       el.push(wlabel(gx-2,panelBot-38,'GEC',false,'end'));
-      el.push(wlabel(gx-2,panelBot-26,`EGC #${egcSz} AWG`,false,'end'));
+      el.push(wlabel(gx-2,panelBot-26,`EGC ${awgStr({awg:egcSz})}`,false,'end'));
     }
   }
 
@@ -3835,33 +4051,7 @@ function render(){
     legCurY+=row.h;
   });
 
-  // Pre-compute conduit data (needed for NEC box SVG and sidebar DOM)
-  const CAT6_AREA = 0.0594;
-  const c1 = conduitRows(v);
-  const perInvAcW = c1.perInvAcW;
-  const perInvAcA = c1.perInvAcA;
-  const acConductors = c1.acConds;
-  const totalAcA = c1.perInvAcA * c1.invCount;
-  const totalAcW = wireForParallel(totalAcA);
-  const perInvLabel = c1.invCount > 1 ? ` · ×${c1.invCount} runs` : '';
-  const commRuns = c1.invCount;
-  const commConduit = c1.commCond;
-  const hasAcCombiner = gc('hasAcCombiner');
-  const cArr = v.arrays.map(conduitRows);            // per-array conduit calcs (cArr[0] === Array 1)
-  const roofTotalAcA = cArr.reduce((t,c)=>t+c.perInvAcA*c.invCount,0);
-  const roofTotalAcW = wireForParallel(roofTotalAcA);
-  const roofCommRuns = cArr.reduce((t,c)=>t+c.invCount,0);
-  const roofCommCond = conduitFor(roofCommRuns, CAT6_AREA);
-  // Compact roof conduit line for the NEC SVG box
-  function roofConduitSvgLine(){
-    if(v.hasArr2 && !hasAcCombiner){
-      const parts=cArr.map((c,i)=>{const r=c.invCount>1?` ×${c.invCount}`:''; return `A${i+1}:${awgStr(c.perInvAcW).replace(" AWG","")}${r}`;});
-      return `${parts.join('  ')}  (${roofTotalAcA.toFixed(1)} A)`;
-    }
-    const runs=c1.invCount>1&&!v.hasArr2?` ×${c1.invCount}`:((roofTotalAcW.sets||1)>1?` ×${roofTotalAcW.sets}`:'');
-    const tag=hasAcCombiner?'combined':'direct';
-    return `${wireLbl(roofTotalAcW).replace(' THWN-2','')} · ${conduitFor(acConductors,roofTotalAcW.area)} EMT${runs}  (${tag})`;
-  }
+  const cArr = v.arrays.map(conduitRows);            // per-array circuit calcs, used by the design warnings
   const totalAcKw = arrCalc.reduce((t,c)=>t+c.invAcKw,0);
 
   // NEC calcs box — starts just below legend with a small gap
@@ -3873,7 +4063,6 @@ function render(){
     'RSD: DC Optimizers — module-level shutdown · NEC 690.12(C)'
   ) : '';
   // AC conduit run multiplier (used by the sidebar conduit schedule)
-  const acMult=+gv('acConduitMult')||1;
   const boldStyle=`fill:#1a2040;font-family:'Avenir Next','Avenir',sans-serif;font-size:11px;font-weight:700`;
   const italicNote=`fill:#8a90a8;font-family:'Avenir Next','Avenir',sans-serif;font-size:8px;font-style:italic`;
   function necDiv(y){ return `<line x1="${LX+6}" y1="${NY+y}" x2="${LX+NW-6}" y2="${NY+y}" stroke="#d0d5e8" stroke-width="0.7"/>`; }
@@ -3966,7 +4155,7 @@ function render(){
     nLine('Service entrance conductors: specify gauge, conduit size, and length on permit drawings per utility SGIP');
     if(v.hasMeter) nLine('PV production meter: if required for incentive metering, specify ANSI C12.20 Class 0.5 (or Class 0.2 if revenue-grade required)');
     if(v.hasArr2) nLine(`Multi-array (${v.arrays.length}): Combined backfeed via single ${bkrLabel} PV breaker — if separate breakers per array, each must independently satisfy NEC 705.12(D)(2)`);
-    if(v.hasArr2 && hasAcCombiner) nLine('Multi-array: AC Roof Combiner OCPD satisfies per-inverter AC disconnecting means — NEC 690.15');
+    if(v.hasArr2 && gc('hasAcCombiner')) nLine('Multi-array: AC Roof Combiner OCPD satisfies per-inverter AC disconnecting means — NEC 690.15');
     necY = nY;
   }
 
@@ -4107,58 +4296,7 @@ function render(){
   svg.innerHTML=svgHtml;
   positionDaeOverlay(LX, NY+necH+(showGridBox?gridBoxH+18:8));
 
-  // ── Conduit sizing ────────────────────────────────────────────────────────
-  // (CAT6_AREA, c1, perInvAcW, etc. computed above before NEC box)
-  {
-    const SH = 'margin-top:10px;margin-bottom:3px;font-size:9px;letter-spacing:.08em';
-    function crow(lbl,val){return `<div class="crow">${lbl}</div><div class="cval">${val}</div>`;}
-    function arrBlock(c){
-      const rinv=c.invCount>1?` · ×${c.invCount} runs`:'';
-      return crow('String / source circuit (per string)',`${awgStr(c.strW)} · ${conduitFor(3,c.strW.area)} EMT  (${c.strA.toFixed(1)} A req.)`)
-        +crow(`DC output (combiner → inverter${c.invCount>1?', per inverter':''})`,`${awgStr(c.dcW)} · ${c.dcW.sets>1?c.dcW.sets+'× ':''}${conduitFor(3,c.dcW.area)} EMT${rinv}  (${c.strPerInv} str · ${c.dcA.toFixed(1)} A req.)`)
-        +crow('AC output (inverter → panel)',`${awgStr(c.perInvAcW)} · ${c.perInvAcW.sets>1?c.perInvAcW.sets+'× ':''}${conduitFor(c.acConds,c.perInvAcW.area)} EMT${rinv}  (${c.perInvAcA.toFixed(1)} A req.)`)
-        +crow('PV comms (inverter → DAS)',`Cat6 · ×${c.invCount} cable${c.invCount>1?'s':''} · ${c.commCond} EMT`);
-    }
-    let ch = '';
-    if(!v.hasArr2) ch += arrBlock(c1);
-    else {
-      cArr.forEach((c,i)=>{
-        ch += `<div class="stitle" style="${SH};color:var(--accent2)">${esc(v.arrays[i].name.toUpperCase())}</div>`;
-        ch += arrBlock(c);
-      });
-      const totAcA=roofTotalAcA, totAcW=roofTotalAcW, totComm=roofCommRuns;
-      ch += `<div class="stitle" style="${SH};color:var(--green)">TOTALS</div>`;
-      ch += crow('Combined AC to panel',`${wireLbl(totAcW)} · ${Math.max(1,totAcW.sets||1)}× ${conduitFor(c1.acConds,totAcW.area)} EMT  (${totAcA.toFixed(1)} A req.)`);
-      ch += crow('Combined PV comms',`Cat6 · ×${totComm} cables · ${conduitFor(totComm,CAT6_AREA)} EMT`);
-    }
-    $('conduit-content').innerHTML = ch;
-  }
-
-  // ── Roof → Electrical Room conduit ───────────────────────────────────────
-  // (hasAcCombiner, cArr, roofTotalAcA/W, roofCommRuns/Cond computed above before NEC box)
-  const roofBranchRow = $('roof-branch-row');
-  const roofMainLbl = $('c-roof-main-lbl');
-  if(hasAcCombiner){
-    roofBranchRow.style.display = 'block';
-    if(v.hasArr2){
-      $('c-roof-branch').textContent = cArr.map((c,i)=>{const r=c.invCount>1?` ×${c.invCount} runs`:''; return `Arr${i+1}: ${awgStr(c.perInvAcW)}${r}  (${c.perInvAcA.toFixed(1)} A ea.)`;}).join(' · ');
-    } else {
-      $('c-roof-branch').textContent = `${awgStr(perInvAcW)} · ${perInvAcW.sets>1?perInvAcW.sets+'× ':''}${conduitFor(acConductors, perInvAcW.area)} EMT · ×${v.invCount} runs  (${perInvAcA.toFixed(1)} A req.)`;
-    }
-    roofMainLbl.textContent = v.hasArr2 ? 'AC combiner → elec. room (combined run)' : 'Combiner → elec. room (single run)';
-    const roofRuns=Math.max(acMult,roofTotalAcW.sets||1);
-    $('c-roof-main').textContent = `${wireLbl(roofTotalAcW)} · ${roofRuns}× ${conduitFor(acConductors, roofTotalAcW.area)} EMT${(roofTotalAcW.sets||1)>1?' (one per set)':''}  (${roofTotalAcA.toFixed(1)} A req.)`;
-  } else {
-    roofBranchRow.style.display = 'none';
-    if(v.hasArr2){
-      roofMainLbl.textContent = 'Direct runs (all inverters → elec. room)';
-      $('c-roof-main').textContent = cArr.map((c,i)=>{const r=c.invCount>1?` ×${c.invCount} runs`:''; return `Arr${i+1}: ${c.acPerInv}× EMT · ${awgStr(c.perInvAcW)}${r}  (${c.perInvAcA.toFixed(1)} A ea.)`;}).join(' · ');
-    } else {
-      roofMainLbl.textContent = v.invCount > 1 ? `Direct runs (×${v.invCount} inverters → elec. room)` : 'Direct run (inverter → elec. room)';
-      $('c-roof-main').textContent = `${awgStr(perInvAcW)} · ${c1.acPerInv}× ${conduitFor(acConductors, perInvAcW.area)} EMT${perInvLabel}  (${perInvAcA.toFixed(1)} A req.)`;
-    }
-  }
-  $('c-roof-comm').textContent = `Cat6 · ×${roofCommRuns} cable${roofCommRuns>1?'s':''} · ${roofCommCond} EMT  (NEC 800/725 Cl.2)`;
+  if($('tab-sizing').classList.contains('active')) renderWireSchedule(v);
 
   // ── NEC 705.12(D)(2) backfeed breaker validation ──────────────────────────
   // Solar breaker ≤ (busbar × 120%) − main breaker
@@ -4205,6 +4343,75 @@ function render(){
   // Keep report tab live when inputs change
   if($('tab-report')&&$('tab-report').classList.contains('active')) renderReport();
   saveState();
+}
+
+// ── Wire Schedule tab ───────────────────────────────────────────────────────
+const _wsClosed=new Set(); // calculation cards the user collapsed; kept across redraws
+function wsToggle(key,open){ if(open) _wsClosed.delete(key); else _wsClosed.add(key); }
+function wsFillChart(c){
+  // The chosen size with its neighbours, so it is clear why the next size down fails
+  const at=c.fit?EMT.indexOf(c.fit):EMT.length-1;
+  const from=Math.max(0,at-2), rows=EMT.slice(from,Math.min(EMT.length,Math.max(at+2,from+4)));
+  return `<div class="ws-chart"><div class="ws-crow ws-chead"><span>EMT</span><span>Share of conduit filled · line = ${c.limit}% limit</span><span>Fill</span><span></span></div>`
+    +rows.map(e=>{
+      const p=c.area/e.tot*100, ok=e[c.col]>=c.area-1e-9, pick=e===c.fit;
+      return `<div class="ws-crow${pick?' pick':''}"><span>${e.size}</span><span class="ws-track"><i class="${pick?'pick':ok?'ok':'bad'}" style="width:${Math.min(100,p).toFixed(1)}%"></i><b style="left:${c.limit}%"></b></span><span>${p.toFixed(1)}%</span><span>${pick?'✓ selected':ok?'larger than needed':'✗ too full'}</span></div>`;
+    }).join('')+'</div>';
+}
+function wsFillTable(c){
+  return `<table class="ws-t"><tr><th>In each conduit</th><th>Qty</th><th>Size</th><th>Area each</th><th>Total</th></tr>`
+    +c.parts.map(p=>`<tr><td>${p.role}</td><td>${p.n}</td><td>${p.awg?awgStr({awg:p.awg}):'—'}</td><td>${p.area.toFixed(4)} in²</td><td>${(p.n*p.area).toFixed(4)} in²</td></tr>`).join('')
+    +`<tr class="sum"><td>Total</td><td>${c.n}</td><td></td><td></td><td>${c.area.toFixed(4)} in²</td></tr></table>`;
+}
+function wsConduitStep(c){
+  if(!c.fit) return `${c.area.toFixed(3)} in² does not fit in 4" EMT (${EMT[EMT.length-1][c.col].toFixed(3)} in² allowed)`;
+  const prev=EMT[EMT.indexOf(c.fit)-1];
+  return `${c.fit.size} EMT allows ${c.fit[c.col].toFixed(3)} in² ≥ ${c.area.toFixed(3)} in²${prev?`; ${prev.size} allows only ${prev[c.col].toFixed(3)} in²`:''}`;
+}
+function wsStep(lbl,txt,ref){return `<div class="ws-step"><span>${lbl}</span><span>${txt}${ref?` <em>${ref}</em>`:''}</span></div>`;}
+function wsCard(key,title,body){
+  return `<details class="ws-card"${_wsClosed.has(key)?'':' open'} ontoggle="wsToggle('${key}',this.open)"><summary>${title}</summary>${body}</details>`;
+}
+function wsPowerCard(key,title,r){
+  const w=r.wire, big=r.ocpd>800, small=['14','12','10'].includes(w.awg);
+  const perSet=r.need>1?`${r.need} sets × ${w.amps} A = ${r.need*w.amps} A`:`${w.amps} A`;
+  let b=wsStep('Current',r.math,r.ref)
+    +wsStep('Breaker / fuse',`${r.ocpd} A, next standard size`,'NEC 240.6(A)')
+    +wsStep('Wire',`${awgStr(w)} Cu carries ${perSet} ≥ ${big?r.ocpd+' A breaker':r.amps.toFixed(1)+' A'}`,`NEC Table 310.16, 75 °C${small?' · capped by 240.4(D)':big?' · 240.4(C)':''}`)
+    +wsStep('Ground',`${awgStr({awg:r.egc.awg})} Cu for a ${r.ocpd} A device${r.need>1?', full size in every conduit':''}`,`NEC Table 250.122${r.need>1?' · 250.122(F)':''}`)
+    +wsStep('Fill limit',`${r.cond.limit}% for ${r.cond.n} conductors`,'NEC Ch. 9 Table 1')
+    +wsStep('Conduit',wsConduitStep(r.cond),'NEC Ch. 9 Table 4');
+  if(r.qty>r.need) b+=wsStep('Quantity',`${r.need} required, ${r.qty} from your “AC conduit qty” setting. Each is sized for a full set of wires.`);
+  else if(r.need>1) b+=wsStep('Quantity',`${r.need} conduits, one per parallel set`,'NEC 300.3(B)');
+  const warn=[];
+  if(!r.cond.fit) warn.push('Does not fit in 4" EMT. Use more parallel sets of smaller wire, or a different raceway.');
+  if(r.dc&&r.volts>600) warn.push(`THWN-2 is commonly rated 600 V, and this circuit is set to ${r.volts} V. Use wire rated for ${r.volts} V and recheck fill with its actual area, which is often larger.`);
+  return wsCard(key,title,b+warn.map(t=>`<div class="cwarn">⚠ ${t}</div>`).join('')+wsFillTable(r.cond)+wsFillChart(r.cond));
+}
+function renderWireSchedule(v){
+  const s=conduitSchedule(v), multi=s.arrays.length>1, rows=[], cards=[];
+  const add=(tag,key,r)=>{
+    rows.push(`<tr><td>${tag}${r.name}</td><td>${r.amps.toFixed(1)} A</td><td>${r.ocpd} A</td><td>${awgStr(r.wire)}</td><td>${awgStr({awg:r.egc.awg})}</td><td>${r.cond.n}</td><td><b>${r.qty>1?r.qty+'× ':''}${r.cond.size}</b></td><td>${r.cond.pct===null?'—':r.cond.pct.toFixed(1)+'%'} <small>of ${r.cond.limit}%</small></td><td>${r.key==='str'?'per string':r.count}</td></tr>`);
+    cards.push(wsPowerCard(key,`${tag}${r.name}`,r));
+  };
+  s.arrays.forEach((c,i)=>{
+    const tag=multi?esc(v.arrays[i].name)+' · ':'', k='a'+v.arrays[i].n+'-';
+    if(!c.micro){ add(tag,k+'str',c.str); add(tag,k+'dc',c.dc); } // microinverters have no DC runs
+    add(tag,k+'ac',c.ac);
+  });
+  if(s.main) add('','main',s.main);
+  const m=s.comm;
+  rows.push(`<tr><td>Inverter communications → DAS</td><td>—</td><td>—</td><td>${s.totComm}× Cat6</td><td>—</td><td>${m.n}</td><td><b>${m.qty>1?m.qty+'× ':''}${m.size}</b></td><td>${m.pct.toFixed(1)}% <small>of ${m.limit}%</small></td><td>1</td></tr>`);
+  cards.push(wsCard('comm','Inverter communications → DAS',
+    wsStep('Cables',`${s.totComm} Cat6, ${s.arrays.some(c=>c.micro)?'one per inverter, or one gateway cable per microinverter array':'one per inverter'}, 0.275" diameter = ${CAT6_AREA} in² each${m.qty>1?`; split across ${m.qty} conduits`:''}`)
+    +wsStep('Fill limit',`${m.limit}% for ${m.n} cable${m.n>1?'s':''}`,'NEC Ch. 9 Table 1')
+    +wsStep('Conduit',wsConduitStep(m),'NEC Ch. 9 Table 4')+wsFillTable(m)+wsFillChart(m)));
+  $('conduit-content').innerHTML=`<div class="ws-scroll"><table class="ws-t ws-main"><tr><th>Circuit</th><th>Required</th><th>Breaker / fuse</th><th>Wire (Cu THWN-2)</th><th>Ground</th><th>Wires in conduit</th><th>EMT</th><th>Fill</th><th>Runs</th></tr>${rows.join('')}</table></div>`;
+  $('ws-cards').innerHTML=cards.join('');
+  if(!$('ws-ref').innerHTML) $('ws-ref').innerHTML=
+    `<details class="ws-card"><summary>EMT areas (NEC Ch. 9 Table 4)</summary><table class="ws-t"><tr><th>EMT</th><th>Inside area</th><th>1 wire, 53%</th><th>2 wires, 31%</th><th>3 or more, 40%</th></tr>${EMT.map(e=>`<tr><td>${e.size}</td><td>${e.tot.toFixed(3)}</td><td>${e.one.toFixed(3)}</td><td>${e.two.toFixed(3)}</td><td>${e.f.toFixed(3)}</td></tr>`).join('')}</table></details>`
+    +`<details class="ws-card"><summary>Copper THWN-2 (NEC Table 310.16 and Ch. 9 Table 5)</summary><table class="ws-t"><tr><th>Size</th><th>Amps used</th><th>Area, in²</th></tr>${WIRE_AMP.map(w=>`<tr><td>${awgStr({awg:w.awg})}</td><td>${w.amps}</td><td>${w.area.toFixed(4)}</td></tr>`).join('')}</table></details>`
+    +`<details class="ws-card"><summary>Copper ground sizes (NEC Table 250.122)</summary><table class="ws-t"><tr><th>Breaker up to</th><th>Ground</th></tr>${EGC_TABLE.map(e=>`<tr><td>${e.a} A</td><td>${awgStr({awg:e.awg})}</td></tr>`).join('')}</table></details>`;
 }
 
 function exportSVG(){
@@ -5113,6 +5320,7 @@ function switchTab(name){
   if(dp) dp.classList.toggle('visible', name==='sld');
   if(name==='analysis'){ syncAnalysisFromSLD(); renderLoadPreview(); scheduleAnalysis(300); }
   else if(_anDirty&&_anResultsVisible()) scheduleAnalysis(0);
+  if(name==='sizing') renderWireSchedule(vals());
   if(name==='debug'){ refreshDebugReport(); }
   if(name!=='report') rptFlushBlankLines();
   if(name==='report'){ renderReport(); }

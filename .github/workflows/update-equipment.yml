@@ -1,0 +1,33 @@
+# Once a month, rebuild the saved module and inverter lists and open a pull request if anything changed.
+# Needs: repo Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+name: Update equipment lists
+on:
+  schedule:
+    - cron: '0 14 3 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/update-equipment.mjs
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B equipment-update
+          git commit -m "Update module and inverter lists"
+          git push --force origin equipment-update
+          if [ -z "$(gh pr list --head equipment-update --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head equipment-update --title "Update module and inverter lists" --body "Monthly refresh of data/ from NREL's SAM libraries. Merging deploys it."
+          fi
