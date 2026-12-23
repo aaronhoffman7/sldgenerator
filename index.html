@@ -84,6 +84,16 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
 .sec-body{overflow:hidden}
 .cval{font-size:11px;color:var(--text);font-family:var(--mono);margin-top:2px}
 .cnote{font-size:9px;color:var(--muted);margin-top:10px;line-height:1.5}
+.fin-why{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;border-bottom:1px dotted var(--muted)}
+.fin-why:hover,.fin-why[aria-expanded=true]{color:var(--accent);border-color:var(--accent)}
+button.summary-card{font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;width:100%}
+#fin-scen th{white-space:normal;vertical-align:bottom}
+#fin-scen td small{display:block}
+button.summary-card:hover,button.summary-card[aria-expanded=true]{border-color:var(--accent)}
+.fin-how{color:var(--accent);font-size:11px;margin-top:6px}
+.fin-r5{display:flex;flex-wrap:wrap;gap:8px 36px;align-items:flex-end}
+.fin-r5 b{display:block;font-size:30px;line-height:1.15;font-family:var(--mono)}
+.fin-r5 span{font-size:11px;color:var(--muted)}
 .fin-ck{display:flex;gap:7px;align-items:flex-start}
 .fin-ck input{width:auto;margin:1px 0 0;flex:none}
 .cwarn{font-size:10px;color:#f5a742;margin-top:4px}
@@ -273,6 +283,27 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
     <input type="text" id="utilityName" value="" style="display:none" aria-hidden="true" tabindex="-1">
     <label>AHJ / designer note</label>
     <input type="text" id="designer" value="Conceptual Drawing — Not for Construction" oninput="render()">
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-toggle" onclick="toggleSec('fin-body','fin-arrow')">
+      <div class="stitle">Financial</div>
+      <span class="sec-arrow open" id="fin-arrow">&#9654;</span>
+    </div>
+    <div class="sec-body" id="fin-body">
+    <label>Build cost, all-in ($ per watt DC)</label>
+    <input type="number" id="finCostW" value="" placeholder="Enter $/W" step="0.05" min="0">
+    <div class="cval" id="fin-cost-total"></div>
+    <div class="cnote" id="fin-cost-ref" style="font-size:10px;margin-top:4px"></div>
+    <div id="fin-battCost-row" style="display:none">
+      <label>Battery's part of that cost ($)</label>
+      <input type="number" id="fin-battCost" value="" placeholder="None entered" step="1000" min="0">
+    </div>
+    <label>Federal tax credit, ITC (% of build cost)</label>
+    <input type="number" id="finItc" value="0" step="1" min="0" max="70">
+    <div class="cval" id="fin-itc-total"></div>
+    <div class="cnote" id="fin-itc-hint" style="font-size:10px;margin-top:4px"></div>
+    <div class="cnote" style="margin-top:6px">Rate, PPA, tax and loan inputs are on the <span onclick="switchTab('finance')" style="color:var(--accent);cursor:pointer;text-decoration:underline">Financial Model tab</span></div>
     </div>
   </div>
   <!-- Report Settings -->
@@ -657,21 +688,6 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
     </div>
   </div>
   <div class="section">
-    <div class="sec-toggle" onclick="toggleSec('fin-body','fin-arrow')">
-      <div class="stitle">Financial</div>
-      <span class="sec-arrow open" id="fin-arrow">&#9654;</span>
-    </div>
-    <div class="sec-body" id="fin-body">
-    <label>Build cost, all-in ($ per watt DC)</label>
-    <input type="number" id="finCostW" value="" placeholder="Enter $/W" step="0.05" min="0" oninput="finCostChanged('finCostW')">
-    <div class="cval" id="fin-side-total"></div>
-    <label>Federal tax credit, ITC (% of build cost)</label>
-    <input type="number" id="finItc" value="0" step="1" min="0" max="70" oninput="finItcChanged('finItc')">
-    <div class="cval" id="fin-side-itc"></div>
-    <div class="cnote" style="margin-top:6px">The rate, PPA and other inputs are on the <span onclick="switchTab('finance')" style="color:var(--accent);cursor:pointer;text-decoration:underline">Financial Model tab</span></div>
-    </div>
-  </div>
-  <div class="section">
     <div class="stitle">References</div>
     <a href="https://up.codes/viewer/district-of-columbia/ifc-2015/chapter/6/building-services-and-systems#605.11" target="_blank" rel="noopener"
       style="display:block;font-size:11px;color:var(--accent);text-decoration:none;padding:5px 0;line-height:1.4;border-bottom:1px solid var(--border)">
@@ -883,7 +899,8 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
           <label>Round-trip efficiency (%)</label>
           <input type="number" id="an-rte" value="90" step="1" min="70" max="100">
           <label>Electricity rate (¢/kWh)</label>
-          <input type="number" id="an-rate" value="15" step="1" min="1" oninput="finOwnRateChanged('an-rate')">
+          <input type="number" id="an-rate" value="" placeholder="Automatic" step="1" min="0">
+          <div class="cnote" id="an-rate-note" style="margin-top:4px"></div>
         </div>
         <div id="an-status" style="font-size:10px;color:var(--muted);margin-top:4px;min-height:14px"></div>
       </div>
@@ -1003,26 +1020,6 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
           <div class="cnote">Change these in the main inputs or on the <span onclick="switchTab('analysis')" style="color:var(--accent);cursor:pointer;text-decoration:underline">Load Analysis tab</span></div>
         </div>
         <div class="section">
-          <div class="stitle">Build cost</div>
-          <label>All-in cost ($ per watt DC)</label>
-          <input type="number" id="fin-costW" value="" placeholder="Enter $/W" step="0.05" min="0" oninput="finCostChanged('fin-costW')">
-          <div class="cval" id="fin-cost-total"></div>
-          <div class="cnote">Everything needed to build it, including any battery on the diagram</div>
-          <div class="cnote" id="fin-cost-ref" style="font-size:10px"></div>
-          <div id="fin-battCost-row" style="display:none;margin-top:8px">
-            <label>Battery's part of that cost ($)</label>
-            <input type="number" id="fin-battCost" value="" placeholder="None entered" step="1000" min="0">
-            <div class="cnote" style="margin-top:4px">Batteries have later tax-credit deadlines than solar</div>
-          </div>
-        </div>
-        <div class="section">
-          <div class="stitle">Federal tax credit (ITC)</div>
-          <label>Credit rate (% of build cost)</label>
-          <input type="number" id="fin-itc" value="0" step="1" min="0" max="70" oninput="finItcChanged('fin-itc')">
-          <div class="cval" id="fin-itc-total"></div>
-          <div class="cnote" id="fin-itc-hint" style="font-size:10px"></div>
-        </div>
-        <div class="section">
           <div class="stitle">Utility rate</div>
           <div id="fin-util-now" style="font-size:11px;line-height:1.5"></div>
           <div id="fin-rate-row" style="margin-top:8px">
@@ -1033,7 +1030,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
           </div>
           <div id="fin-own-row" style="display:none;margin-top:8px">
             <label>Energy (¢/kWh)</label>
-            <input type="number" id="fin-ownKwh" value="15" step="0.1" min="0" oninput="finOwnRateChanged('fin-ownKwh')">
+            <input type="number" id="fin-ownKwh" value="15" step="0.1" min="0">
             <label>Demand ($ per kW of monthly peak)</label>
             <input type="number" id="fin-ownKw" value="0" step="0.5" min="0">
             <label>Fixed ($ per month)</label>
@@ -1182,15 +1179,17 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
       <div class="analysis-main">
         <div class="no-data" id="fin-msg" style="flex:none;padding:24px 0">Loading…</div>
         <div id="fin-results" style="display:none;flex-direction:column;gap:14px">
+          <div class="chart-card" id="fin-rate5" style="border-color:var(--accent);display:none"></div>
           <div class="chart-card" id="fin-scen-card"><h3>Purchase or PPA</h3>
             <div class="ws-scroll" id="fin-scen"></div>
             <h3 style="margin:18px 0 0">PPA offers</h3>
-            <div class="cnote" style="margin-top:4px;font-size:11px">Enter a price to see the developer's return, or leave the price blank and enter a target return to find the price. Cash flows and returns cover each offer's term.</div>
+            <div class="cnote" style="margin-top:4px;font-size:11px">Enter a price to see the developer's return, or leave the price blank and enter a target return to find the price. A typed price always wins. Cash flows and returns cover each offer's term.</div>
             <div class="ws-scroll" id="fin-ppas"></div>
             <button class="hbtn" style="margin-top:8px" onclick="finPpaAdd()">+ Add an offer</button>
           </div>
           <div id="fin-viewing" style="font-size:13px;font-weight:600"></div>
           <div class="summary-cards" id="fin-cards"></div>
+          <div class="chart-card" id="fin-break" style="display:none" aria-live="polite"></div>
           <div class="chart-card" id="fin-warn-card">
             <h3>Check before using these numbers</h3>
             <ul id="fin-warn" style="margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--text)"></ul>
@@ -1204,7 +1203,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
             <div style="height:210px;position:relative"><canvas id="fin-chart-flow"></canvas></div>
             <div class="ws-scroll" id="fin-flow" style="max-height:460px;overflow:auto;margin-top:10px"></div>
             <div class="cnote" id="fin-flow-note" style="font-size:11px"></div>
-            <details class="ws-card" id="fin-tax-card" style="margin-top:12px"><summary>How the credit, taxes and solar credits were worked out</summary><div id="fin-tax" class="ws-scroll"></div></details></div>
+            <details class="ws-card" id="fin-tax-card" style="margin-top:12px"><summary>How income tax was worked out</summary><div id="fin-tax" class="ws-scroll"></div></details></div>
           <div class="chart-card" id="fin-grid-card">
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px"><h3 style="margin:0;flex:1;min-width:200px">Developer's return by price and build cost</h3>
               <label style="margin:0;font-size:11px">Step (%)</label><input type="number" id="fin-gridStep" value="10" step="5" min="1" max="40" style="width:64px" oninput="finChanged();saveState()"></div>
@@ -1217,7 +1216,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
             <div id="fin-bills" class="ws-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))"></div>
           </div>
           <details class="ws-card" id="fin-figs-card" style="flex-shrink:0"><summary>Every figure used, and where it came from</summary>
-            <div class="cnote" style="font-size:11px;margin-top:6px">Type your own value to replace a figure in this project. Clear it to go back.</div>
+            <div class="cnote" style="font-size:11px;margin-top:6px">Type your own value to replace a figure in this project; clear it to go back. Figures that have their own input are changed there.</div>
             <div id="fin-figs" class="ws-scroll"></div></details>
         </div>
         <div class="chart-card" id="fin-compare-card" style="display:none"><h3>Compare this utility's rates</h3><div class="ws-scroll" id="fin-compare"></div><div class="cnote" id="fin-compare-note" style="font-size:11px"></div></div>
@@ -1365,6 +1364,7 @@ function collectInputState(){
   state.__pvWattsFetched = !!_anPvWattsData;
   state.__pvWatts = _anPvWattsData ? {params:_anPvWattsParams, note:_anPvWattsNote, ..._packHours(_anPvWattsData)} : null; // so it reopens without internet
   state.__anCsvData      = _anCsvData ? Array.from(_anCsvData) : null;
+  state.__v = 2; // inputs were merged: one build cost, one ITC rate, one electricity rate
   state.__site = _site; state.__finOv = {..._finOv}; state.__finScen = structuredClone(_finScen);
   state.__finRate = _finRate; // the whole schedule, so saved results do not change when the rate list is updated
   state.__rptEdits = {..._rptEdits};
@@ -5615,7 +5615,7 @@ function switchTab(name){
   const dp=$('display-panel');
   if(dp) dp.classList.toggle('visible', name==='sld');
   if(name==='analysis'){ syncAnalysisFromSLD(); renderLoadPreview(); scheduleAnalysis(300); }
-  else if(_anDirty&&_anResultsVisible()) scheduleAnalysis(0);
+  else if(_anResultsVisible()&&(_anDirty||_anSimParams&&Math.abs(finEnergyRate()/100-_anSimParams.rate)>1e-9)) scheduleAnalysis(0);
   if(name==='finance'){ syncAnalysisFromSLD(); finChanged(0); }
   if(name==='sizing') renderWireSchedule(vals());
   if(name==='debug'){ refreshDebugReport(); }
@@ -6245,7 +6245,7 @@ async function runAnalysis(){
     const maxKwh=parseFloat(gv('an-maxKwh'))||200;
     const battDurHr=Math.max(0.5,parseFloat(gv('battDuration'))||2);
     const rte=parseFloat(gv('an-rte'))/100||0.90;
-    const rate=anNum('an-rate',15)/100;
+    const rate=finEnergyRate()/100;
     const loadType=gv('an-loadType');
     if(loadType==='csv'&&!_anCsvData){
       // No silent stand-in load: results would look real but describe a flat profile
@@ -6990,7 +6990,7 @@ function buildDebugReport(){
   row('Battery sweep min (kWh)',gn('an-minKwh'));
   row('Battery sweep max (kWh)',gn('an-maxKwh'));
   row('Round-trip efficiency (%)',gn('an-rte'));
-  row('Electricity rate (¢/kWh)',gn('an-rate'));
+  row('Electricity rate (¢/kWh)',+finEnergyRate().toFixed(2));
   const sp=_anSimParams;
   if(sp) row('Battery duration used (h)',sp.battDurHr);
 
