@@ -4,12 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lightbox Solar SLD Generator</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/ColladaLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -229,6 +224,23 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
       <span class="sec-arrow" id="rpt-settings-arrow">&#9654;</span>
     </div>
     <div class="sec-body" id="rpt-settings-body" style="display:none">
+      <label>Report logos</label>
+      <div style="margin:4px 0 8px">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+          <input type="checkbox" id="rptLogo1Show" checked onchange="renderRptLogos()" style="margin:0;flex-shrink:0" aria-label="Show logo 1">
+          <span id="rptLogo1Name" style="font-size:11px;flex:1;min-width:0;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lightbox</span>
+          <button class="hbtn" style="padding:3px 8px;font-size:10px" onclick="$('rptLogo1File').click()">Upload PNG</button>
+          <button class="hbtn" id="rptLogo1Reset" style="padding:3px 8px;font-size:10px;display:none" onclick="rptLogoReset(1)" title="Go back to the default logo">Reset</button>
+          <input type="file" id="rptLogo1File" accept="image/png,.png" style="display:none" onchange="rptLogoFile(1,this)">
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+          <input type="checkbox" id="rptLogo2Show" checked onchange="renderRptLogos()" style="margin:0;flex-shrink:0" aria-label="Show logo 2">
+          <span id="rptLogo2Name" style="font-size:11px;flex:1;min-width:0;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">DGS</span>
+          <button class="hbtn" style="padding:3px 8px;font-size:10px" onclick="$('rptLogo2File').click()">Upload PNG</button>
+          <button class="hbtn" id="rptLogo2Reset" style="padding:3px 8px;font-size:10px;display:none" onclick="rptLogoReset(2)" title="Go back to the default logo">Reset</button>
+          <input type="file" id="rptLogo2File" accept="image/png,.png" style="display:none" onchange="rptLogoFile(2,this)">
+        </div>
+      </div>
       <label>Mounting types (kW DC)</label>
       <div style="margin-top:4px">
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
@@ -371,17 +383,17 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
       <span class="sec-arrow open" id="batt-arrow">&#9654;</span>
     </div>
     <div class="sec-body" id="batt-body">
-    <div class="trow"><span>Include battery</span><label class="tog"><input type="checkbox" id="hasBatt" onchange="toggleBattFields();render()"><div class="ttrack"><div class="tthumb"></div></div></label></div>
+    <div class="trow"><span>Include battery</span><label class="tog"><input type="checkbox" id="hasBatt" onchange="_preHybrid=null;toggleBattFields()"><div class="ttrack"><div class="tthumb"></div></div></label></div>
     <div id="batt-fields" style="display:none">
     <label>Coupling</label>
     <select id="battCouple" onchange="render()"><option value="ac">AC-coupled</option><option value="dc">DC-coupled</option></select>
     <div class="row2">
-      <div><label>Power (kW)</label><input type="number" id="battKw" value="5" step="0.1" min="0.1" max="5000" oninput="render()"></div>
-      <div><label>Capacity (kWh)</label><input type="number" id="battKwh" value="13.5" step="0.1" min="1" max="2000" oninput="render()"></div>
+      <div><label>Power / container (kW)</label><input type="number" id="battKw" value="5" step="0.1" min="0.1" max="5000" oninput="render()"></div>
+      <div><label>Capacity / container (kWh)</label><input type="number" id="battKwh" value="13.5" step="0.1" min="1" max="2000" oninput="render()"></div>
     </div>
     <div class="row2">
-      <div><label>Target duration (h)</label><input type="number" id="battDuration" value="2" step="0.5" min="0.5" max="24" oninput="autosizeBatt()"></div>
-      <div style="display:flex;align-items:flex-end;padding-bottom:2px"><button class="hbtn" style="padding:4px 10px;font-size:10px" onclick="autosizeBatt()">&#8635; Auto-size</button></div>
+      <div><label>Target duration (h)</label><input type="number" id="battDuration" value="2" step="0.5" min="0.5" max="24" oninput="autosizeBatt(['battKwh'])"></div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:2px"><button class="hbtn" style="padding:4px 10px;font-size:10px" onclick="autosizeBatt(BATT_AUTO_IDS)">&#8635; Auto-size</button></div>
     </div>
     <div id="batt-calc" class="cnote"></div>
     <div class="row2">
@@ -431,10 +443,10 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
     </div>
     <div class="row2">
       <div><label>Make / model</label><input type="text" id="battModel" value="Tesla Powerwall 2" oninput="applyBattComms();render()"></div>
-      <div><label>Container qty</label><input type="number" id="battQty" value="1" min="1" max="100" oninput="render()"></div>
+      <div><label>Container qty</label><input type="number" id="battQty" value="1" min="1" max="100" oninput="autosizeBatt()"></div>
     </div>
     <div class="row2">
-      <div><label>PCS rating (kVA)</label><input type="number" id="pcsKva" value="5" step="0.1" min="0.1" max="5000" oninput="render()"></div>
+      <div><label>PCS / container (kVA)</label><input type="number" id="pcsKva" value="5" step="0.1" min="0.1" max="5000" oninput="render()"></div>
     </div>
     <div class="row2">
       <div><label>SOC min (%)</label><input type="number" id="battSocMin" value="10" min="0" max="50" oninput="render()"></div>
@@ -459,6 +471,30 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
       <option value="Proprietary">Proprietary</option>
     </select>
     <div class="trow"><span>Islanding / backup capable</span><label class="tog"><input type="checkbox" id="hasIslanding" onchange="render()"><div class="ttrack"><div class="tthumb"></div></div></label></div>
+    </div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-toggle" onclick="toggleSec('util-body','util-arrow')">
+      <div class="stitle">Utility &amp; Interconnection</div>
+      <span class="sec-arrow open" id="util-arrow">&#9654;</span>
+    </div>
+    <div class="sec-body" id="util-body">
+    <div class="row2">
+      <div><label>Utility name</label><input type="text" id="utilityName" value="Pepco" oninput="render()"></div>
+      <div><label>POI voltage (kV)</label><input type="number" id="poiKv" value="0.48" step="0.001" min="0.1" max="500" oninput="render()"></div>
+    </div>
+    <div class="trow"><span>MV step-up transformer</span><label class="tog"><input type="checkbox" id="hasMvXfmr" onchange="render()"><div class="ttrack"><div class="tthumb"></div></div></label></div>
+    <div id="mvxfmr-fields" style="display:none">
+      <div class="row2">
+        <div><label>Transformer kVA</label><input type="number" id="mvKva" value="1000" step="100" min="100" oninput="render()"></div>
+        <div><label>Qty</label><input type="number" id="mvQty" value="1" min="1" max="20" oninput="render()"></div>
+      </div>
+      <div class="row2">
+        <div id="mv-pri-wrap"><label>Primary (kV)</label><input type="number" id="mvPriKv" value="13.8" step="0.1" oninput="mvPriKvChanged()"></div>
+        <div><label>Secondary (V)</label><input type="number" id="mvSecV" value="480" step="10" oninput="render()"></div>
+      </div>
+    </div>
     <div class="trow"><span>Interconnection protection relay</span><label class="tog"><input type="checkbox" id="hasProtRelay" onchange="toggleProtRelayFields();render()"><div class="ttrack"><div class="tthumb"></div></div></label></div>
     <div id="protRelay-row" style="display:none">
     <label>Interconnection standard</label>
@@ -480,30 +516,6 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
         <option value="FERC Order 2222">FERC Order 2222</option>
       </optgroup>
     </select>
-    </div>
-    </div>
-    </div>
-  </div>
-  <div class="section">
-    <div class="sec-toggle" onclick="toggleSec('util-body','util-arrow')">
-      <div class="stitle">Utility &amp; Interconnection</div>
-      <span class="sec-arrow open" id="util-arrow">&#9654;</span>
-    </div>
-    <div class="sec-body" id="util-body">
-    <div class="row2">
-      <div><label>Utility name</label><input type="text" id="utilityName" value="Pepco" oninput="render()"></div>
-      <div><label>POI voltage (kV)</label><input type="number" id="poiKv" value="0.48" step="0.001" min="0.1" max="500" oninput="render()"></div>
-    </div>
-    <div class="trow"><span>MV step-up transformer</span><label class="tog"><input type="checkbox" id="hasMvXfmr" onchange="render()"><div class="ttrack"><div class="tthumb"></div></div></label></div>
-    <div id="mvxfmr-fields" style="display:none">
-      <div class="row2">
-        <div><label>Transformer kVA</label><input type="number" id="mvKva" value="1000" step="100" min="100" oninput="render()"></div>
-        <div><label>Qty</label><input type="number" id="mvQty" value="1" min="1" max="20" oninput="render()"></div>
-      </div>
-      <div class="row2">
-        <div><label>Primary (kV)</label><input type="number" id="mvPriKv" value="13.8" step="0.1" oninput="mvPriKvChanged()"></div>
-        <div><label>Secondary (V)</label><input type="number" id="mvSecV" value="480" step="10" oninput="render()"></div>
-      </div>
     </div>
     <div class="row2">
       <div><label>Panel size (A) <span style="font-size:9px;color:var(--muted);font-weight:400">← auto</span></label>
@@ -653,10 +665,10 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
         <!-- Info panel -->
         <div class="rpt-info-col">
           <div class="rpt-grp-brand">
-            <div class="rpt-logos-row">
-              <img id="rpt-logo1" src="logo.png" alt="Lightbox" onerror="this.style.display='none'">
-              <div class="rpt-logo-divider"></div>
-              <img id="rpt-logo2" src="dgs_logo.png" alt="DGS" onerror="this.style.display='none'">
+            <div class="rpt-logos-row" id="rpt-logos-row">
+              <img id="rpt-logo1" src="logo.png" alt="Lightbox">
+              <div class="rpt-logo-divider" id="rpt-logo-divider"></div>
+              <img id="rpt-logo2" src="dgs_logo.png" alt="DGS">
             </div>
             <div class="rpt-pv-label rpt-edit" id="rpt-pv-label">Solar PV<br>Preliminary Design &amp; Analysis</div>
           </div>
@@ -935,6 +947,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
     </div>
     <div id="startup-proj-list" style="display:none;max-height:300px;overflow-y:auto;margin-bottom:16px"></div>
     <div style="display:flex;gap:10px;justify-content:center">
+      <button class="hbtn" id="startup-resume-btn" style="display:none" onclick="resumeLastSession()">Resume last session</button>
       <button class="hbtn primary" onclick="startupNewProject()">New Project</button>
     </div>
   </div>
@@ -983,6 +996,23 @@ const $=id=>document.getElementById(id);
 const gv=id=>$(id)?$(id).value:'';
 const gc=id=>$(id)?$(id).checked:false;
 
+// ── Libraries loaded on first use ────────────────────────────────────────────
+const _scripts={};
+function _loadScript(url){
+  return _scripts[url]||(_scripts[url]=new Promise((res,rej)=>{
+    const el=document.createElement('script'); el.src=url; el.onload=()=>res();
+    el.onerror=()=>{ delete _scripts[url]; el.remove(); rej(new Error('Could not load '+url.split('/').pop()+' — check your internet connection')); };
+    document.head.appendChild(el);
+  }));
+}
+const _loadJsPdf=()=>_loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+const _loadHtml2canvas=()=>_loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+async function _loadThree(){
+  const base='https://cdn.jsdelivr.net/npm/three@0.128.0/';
+  await _loadScript(base+'build/three.min.js'); // the add-ons attach to the THREE global
+  await Promise.all([_loadScript(base+'examples/js/loaders/ColladaLoader.js'),_loadScript(base+'examples/js/controls/OrbitControls.js')]);
+}
+
 // ── Project save / load ──────────────────────────────────────────────────────
 const SLD_KEY_PREFIX = 'sld_proj_';
 let _currentProjectKey = null; // tracks the active save slot for overwrite
@@ -995,6 +1025,7 @@ const _lastAutoInvKw    = _mkArrTracker();
 const _lastAutoInvV     = _mkArrTracker();
 const _lastAutoInvCount = _mkArrTracker();
 const _lastAutoCombV    = _mkArrTracker();
+const _modCountFixed    = _mkArrTracker(); // true when the module count was typed/imported (keep it exact when re-stringing)
 
 // IndexedDB for DAE files (localStorage is too small for most .dae exports)
 const _idbName = 'sld_dae_db', _idbStore = 'dae';
@@ -1023,6 +1054,7 @@ function collectInputState(){
   state.__autoLocks = {
     invKw:{..._lastAutoInvKw}, invV:{..._lastAutoInvV}, invCount:{..._lastAutoInvCount},
     invModel:{..._lastAutoInvModel}, combV:{..._lastAutoCombV}, comms:_lastAutoComms,
+    poiKv:_lastAutoPoiKv, mvSecV:_lastAutoMvSecV, batt:{..._lastAutoBatt}, modCount:{..._modCountFixed},
   };
   // Persist the component list from the .dae upload
   state.__daeCounts      = _daeCounts || {};
@@ -1034,6 +1066,7 @@ function collectInputState(){
   state.__rptEdits = {..._rptEdits};
   state.__rptCustom = _rptCustom.map(c=>({...c}));
   // Persist report image crop/pad state (image data itself stored in IDB)
+  state.__rptLogos    = {1:!!_rptLogos[1], 2:!!_rptLogos[2]}; // custom logo uploaded (image in IDB)
   state.__hasPvLayout = !!_rptLayoutImgOrig;
   state.__cropRect    = _cropRect || null;
   state.__rptPad      = {..._rptPad};
@@ -1079,7 +1112,15 @@ function restoreInputState(state){
     _lastAutoInvCount[n] = L(locks&&locks.invCount);
     _lastAutoInvModel[n] = L(locks&&locks.invModel);
     _lastAutoCombV[n]    = L(locks&&locks.combV);
+    _modCountFixed[n]    = !!(locks&&locks.modCount&&locks.modCount[n]);
   }
+  // Voltages: saves without a lock count as auto only when they still equal the auto value
+  const autoOr=(saved,id,...autos)=>{ if(saved!=null) return saved; const a=autos.find(x=>Math.abs((+gv(id)||0)-x)<1e-6); return a!=null?a:-1; };
+  // (feeder projects used to take the POI from the transformer primary field)
+  _lastAutoPoiKv  = autoOr(locks&&locks.poiKv,'poiKv',_autoPoiKv(),...(_isFeederInjection()?[+gv('mvPriKv')||13.8]:[]));
+  _lastAutoMvSecV = autoOr(locks&&locks.mvSecV,'mvSecV',_acVoltsOf(gv('invV')));
+  _lastAutoBatt   = locks&&locks.batt ? {...locks.batt} : Object.fromEntries(BATT_AUTO_IDS.map(id=>[id,BATT_MANUAL]));
+  _preHybrid = null;
   _lastAutoComms = locks ? locks.comms : ''; // '' = manually locked
 
   // Restore component list
@@ -1148,28 +1189,33 @@ function openSaveModal(){
 }
 function closeSaveModal(){ $('save-modal').classList.remove('open'); }
 
+// Image attachments by storage suffix
+function _projectImages(){ return {pvlayout:_rptLayoutImgOrig, logo1:_rptLogos[1], logo2:_rptLogos[2]}; }
+
 async function saveProject(asNew){
   const name = $('save-file-name').value.trim() || 'Untitled';
   const savedBy = $('save-by-name').value.trim();
   const ts = Date.now();
   const date = new Date(ts).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
-  let key;
-  if(!asNew && _currentProjectKey){
-    key = _currentProjectKey;
-  } else {
-    key = SLD_KEY_PREFIX + ts;
-    _currentProjectKey = key;
-  }
+  const key = !asNew && _currentProjectKey ? _currentProjectKey : SLD_KEY_PREFIX + ts;
   const record = { name, savedBy, date, timestamp: ts, hasDae: !!_lastDaeXml, hasPvLayout: !!_rptLayoutImgOrig, inputs: collectInputState() };
-  localStorage.setItem(key, JSON.stringify(record));
+  try { localStorage.setItem(key, JSON.stringify(record)); }
+  catch(e){
+    console.error('saveProject failed', e);
+    alert('The project was NOT saved'+(e.name==='QuotaExceededError'?': this browser\'s storage is full. Delete projects you no longer need (Projects button), then save again.':': '+e.message));
+    return; // keep the dialog open; any earlier save under this name is untouched
+  }
+  _currentProjectKey = key;
   try {
     if(_lastDaeXml) await idbPut(key, _lastDaeXml);
-    // PV layout image is stored alongside the project in IndexedDB (data URLs are too large for localStorage)
-    if(_rptLayoutImgOrig) await idbPut(key + '_pvlayout', _rptLayoutImgOrig);
-    else await idbDel(key + '_pvlayout').catch(()=>{});
+    // Images are stored alongside the project in IndexedDB (data URLs are too large for localStorage)
+    for(const [name,val] of Object.entries(_projectImages())){
+      if(val) await idbPut(key + '_' + name, val);
+      else await idbDel(key + '_' + name).catch(()=>{});
+    }
   } catch(e){
     console.error('saveProject: could not store attachments', e);
-    alert('Project inputs were saved, but the 3D model / PV layout image could not be stored: ' + e.message);
+    alert('Project inputs were saved, but the 3D model / images could not be stored: ' + e.message);
   }
   closeSaveModal();
   renderProjectsList();
@@ -1211,10 +1257,14 @@ function resetProjectRuntimeState(){
   clearDaeImport();
   _anPvWattsData = null; _anPvWattsParams = null; _anPvwSeq++;
   _anCsvData = null; _anPvHourly = null;
+  _anRunId++; // an analysis still running belongs to the old project — discard it
+  _anLoadHourly = null; _anCurtHourly = null; _anSimBase = null; _anSimParams = null; _anSweepResults = []; _anYieldTarget = null;
+  const anPh=$('an-placeholder'); if(anPh) anPh.style.display='';
   const csvSt=$('an-csv-status'); if(csvSt) csvSt.textContent='';
   const pvwSt=$('an-pvw-status'); if(pvwSt) pvwSt.textContent='';
   const anRes=$('an-results'); if(anRes) anRes.style.display='none';
   _rptCropImg = null; _rptLayoutImgOrig = null; _cropRect = null;
+  _rptLogos = {1:null,2:null}; [1,2].forEach(i=>{ $('rptLogo'+i+'Show').checked=true; }); renderRptLogos();
   _rptEdits = {};
   _rptCustom = []; _rptCustomSeq = 0; _rptJustAdded = null;
   _rptPad = {t:20,r:28,b:20,l:28}; _rptLastOrient = null;
@@ -1224,37 +1274,49 @@ function resetProjectRuntimeState(){
   if(_ic) _ic.style.display='none'; if(_hc) _hc.style.display='none'; if(_ph) _ph.style.display='';
 }
 
+// Replace everything on screen with a saved state; daeKey / imgBase locate its attachments in IndexedDB
+async function _applyProjectState(inputs, daeKey, imgBase){
+  _sessionStarted = false; // no autosave until the attachments are back, or it would drop them
+  clearTimeout(_saveStateT); _saveStateT = null;
+  try {
+    resetProjectRuntimeState();
+    restoreInputState(inputs);
+    syncConditionalUI();
+    if(daeKey){
+      try {
+        const xml = await idbGet(daeKey);
+        if(xml){ _lastDaeXml = xml; buildDaeInstanceMap(xml); renderDaePreview(xml); }
+      } catch(e){ console.warn('could not load 3D model', e); }
+    }
+    if(inputs.__hasPvLayout){
+      try {
+        const dataUrl = await idbGet(imgBase + '_pvlayout');
+        if(dataUrl) await setPvLayoutImage(dataUrl,'image restored');
+      } catch(e){ console.warn('could not load PV layout image', e); }
+    }
+    for(const i of [1,2]){
+      if(!inputs.__rptLogos || !inputs.__rptLogos[i]) continue;
+      try { _rptLogos[i] = await idbGet(imgBase + '_logo' + i); }
+      catch(e){ console.warn('could not load report logo', e); }
+    }
+    renderRptLogos();
+  } finally { _sessionStarted = true; }
+  if(inputs.__pvWattsFetched && parseFloat(gv('an-lat')) && parseFloat(gv('an-lon'))){
+    fetchPVWatts();
+  } else {
+    _anCanAutoRun=true;
+    scheduleAnalysis(400);
+  }
+  render(); // also refreshes the report tab when it is open
+}
+
 async function loadProject(key){
   try {
     const data = JSON.parse(localStorage.getItem(key) || 'null');
     if(!data || !data.inputs) return;
     _currentProjectKey = key;
 
-    resetProjectRuntimeState();
-    restoreInputState(data.inputs);
-    syncConditionalUI();
-    if(data.hasDae){
-      try {
-        const xml = await idbGet(key);
-        if(xml){ _lastDaeXml = xml; buildDaeInstanceMap(xml); renderDaePreview(xml); }
-      } catch(e){ console.warn('loadProject: could not load 3D model', e); }
-    }
-    if(data.inputs.__hasPvLayout){
-      try {
-        const dataUrl = await idbGet(key + '_pvlayout');
-        if(dataUrl){
-          await setPvLayoutImage(dataUrl,'image restored');
-          if($('tab-report')&&$('tab-report').classList.contains('active')) renderReport();
-        }
-      } catch(e){ console.warn('loadProject: could not load PV layout image', e); }
-    }
-    if(data.inputs.__pvWattsFetched && parseFloat(gv('an-lat')) && parseFloat(gv('an-lon'))){
-      fetchPVWatts();
-    } else {
-      _anCanAutoRun=true;
-      scheduleAnalysis(400);
-    }
-    render();
+    await _applyProjectState(data.inputs, data.hasDae?key:null, key);
   } catch(e){
     console.error('loadProject error', e);
   } finally {
@@ -1264,6 +1326,11 @@ async function loadProject(key){
 }
 
 function _renderStartupModal(){
+  const last = _readAutosave(), resumeBtn = $('startup-resume-btn');
+  if(last && last.__savedAt){ // autosaves from before this feature may just be a blank diagram
+    resumeBtn.style.display = '';
+    resumeBtn.title = `${last.projName||'Untitled'} — ${new Date(last.__savedAt).toLocaleString()}`;
+  }
   const projects = getSavedProjects();
   const listEl = $('startup-proj-list');
   if(!projects.length){ listEl.style.display='none'; return; }
@@ -1287,21 +1354,22 @@ function startupNewProject(fromHeader){
   // Reset all form inputs to their HTML default values
   document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el => {
     if(el.type === 'checkbox') el.checked = el.defaultChecked;
+    else if(el.tagName === 'SELECT') el.selectedIndex = Math.max(0,[...el.options].findIndex(o=>o.defaultSelected)); // selects have no defaultValue
     else el.value = el.defaultValue;
   });
-  // Ensure invType is always string after reset (browser may not honour defaultValue)
-  const _it=document.getElementById('invType');
-  if(_it) _it.value='string';
   $('an-array-type').value='1';
+  _anHeatmapView=$('an-heatmap-sel').value;
   // Clear project and analysis state
   _currentProjectKey = null;
   setArrayCount(1, { silent:true });
-  for(let n=1;n<=ARR_MAX;n++){ _lastAutoInvKw[n]=_lastAutoInvV[n]=_lastAutoInvCount[n]=_lastAutoInvModel[n]=_lastAutoCombV[n]=null; }
+  for(let n=1;n<=ARR_MAX;n++){ _lastAutoInvKw[n]=_lastAutoInvV[n]=_lastAutoInvCount[n]=_lastAutoInvModel[n]=_lastAutoCombV[n]=_modCountFixed[n]=null; }
   _lastAutoComms = null;
+  _lastAutoBatt = {}; _preHybrid = null;
   _lastAutoPlatform = _lastAutoPoiKv = _lastAutoMvSecV = null;
   resetProjectRuntimeState();
   syncConditionalUI();
   $('startup-modal').classList.remove('open');
+  _sessionStarted = true;
   render();
 }
 
@@ -1309,7 +1377,7 @@ async function deleteProject(key){
   if(!confirm('Delete this saved project?')) return;
   localStorage.removeItem(key);
   await idbDel(key);
-  idbDel(key + '_pvlayout').catch(()=>{});
+  Object.keys(_projectImages()).forEach(name => idbDel(key + '_' + name).catch(()=>{}));
   if(_currentProjectKey === key) _currentProjectKey = null;
   renderProjectsList();
 }
@@ -1437,7 +1505,7 @@ function arrSectionHtml(n){
     </div>
     <div class="arr-fields" id="arr${n}-fields">
     <div class="row2">
-      <div><label>System size (kW DC)</label><input type="number" id="${a}systemKw" placeholder="e.g. 10" step="0.1" min="0.1" oninput="arrSystemKwChanged(${n})"></div>
+      <div><label>System size (kW DC)</label><input type="number" id="${a}systemKw" placeholder="e.g. 10" step="0.1" min="0.1" oninput="arrSystemKwTyped(${n})"></div>
       <div><label>Total modules</label><input type="number" id="${a}numMods" placeholder="e.g. 24" min="1" oninput="arrNumModsChanged(${n})"></div>
     </div>
     <div id="${a}system-kw-note" class="cnote"></div>
@@ -1521,7 +1589,7 @@ function remirrorArray(n){
 // Any user edit inside a generated array's fields makes that array independent
 function _arrWatchEdits(n){
   const fields=$('arr'+n+'-fields'); if(!fields) return;
-  const unlink=()=>{ if(arrMirrored(n)) _arrSetMirror(n,false); };
+  const unlink=()=>{ if(arrMirrored(n)){ _modCountFixed[n]=_modCountFixed[1]; _arrSetMirror(n,false); } };
   fields.addEventListener('input',unlink,true);
   fields.addEventListener('change',unlink,true);
 }
@@ -1549,7 +1617,7 @@ function addArray(){
   if(_arrCount>=ARR_MAX) return;
   setArrayCount(_arrCount+1);
   const n=_arrCount;
-  render(); renderReport(); saveState();
+  autosizeBatt(); renderReport(); saveState();
   const sec=$('arr'+n+'-section'); if(sec) sec.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function removeArray(n){
@@ -1568,15 +1636,20 @@ function removeArray(n){
     Object.entries(sn.vals).forEach(([f,val])=>{const el=a$(k,f); if(!el) return; if(el.type==='checkbox') el.checked=val; else el.value=(f==='name'&&/^Array \d+$/.test(val))?`Array ${k}`:val;});
     _arrSetMirror(k,sn.mirror);
   });
-  arrSyncAll(); render(); renderReport(); saveState();
+  arrSyncAll(); autosizeBatt(); renderReport(); saveState();
 }
 // Actual DC kW of array n as built from its strings (partial last string when the kW target
 // doesn't divide evenly) — same rule the SLD uses for its kW labels
-function arrActualMods(n){
+function arrModsLast(n){
   const sysKw=+agv(n,'systemKw')||0, strings=Math.max(1,+agv(n,'strings')||1), mods=Math.max(1,+agv(n,'mods')||1), modW=+agv(n,'modW')||550;
-  let modsLast=mods;
-  if(sysKw>0){ const totalMods=Math.round(sysKw*1000/modW); modsLast=Math.min(Math.max(1,totalMods-(strings-1)*mods),mods); }
-  return (strings-1)*mods+modsLast;
+  if(!(sysKw>0)) return mods;
+  // "Total modules" is what the sizing actually built; the kW field is only the target it was rounded from
+  const totalMods=+agv(n,'numMods')||Math.round(sysKw*1000/modW);
+  return Math.min(Math.max(1,totalMods-(strings-1)*mods),mods);
+}
+function arrActualMods(n){
+  const strings=Math.max(1,+agv(n,'strings')||1), mods=Math.max(1,+agv(n,'mods')||1);
+  return (strings-1)*mods+arrModsLast(n);
 }
 function arrActualKwDc(n){ return arrActualMods(n)*(+agv(n,'modW')||550)/1000; }
 // Total inverter AC kW across all arrays (from the sidebar inputs)
@@ -1784,7 +1857,7 @@ function wireForParallel(a){
   const sets=Math.ceil(a/largest.amps);
   return{...largest,sets};
 }
-function awgStr(w){ return /kcmil/.test(w.awg)?w.awg:('#'+w.awg+' AWG'); }          // "#4 AWG" / "350 kcmil"
+function awgStr(w){ return (w.sets>1?`${w.sets}× `:'')+(/kcmil/.test(w.awg)?w.awg:('#'+w.awg+' AWG')); }          // "#4 AWG" / "350 kcmil"
 function wireLbl(w){const c=/kcmil/.test(w.awg)?w.awg:('#'+w.awg);return w.sets>1?`${w.sets}× ${c} THWN-2`:`${c} THWN-2`;}
 function conduitFor(n,wireArea){const tot=n*wireArea;return(EMT_FILL.find(c=>c.f>=tot)||EMT_FILL[EMT_FILL.length-1]).size;}
 // Conduit notes shown in the SLD's NEC box and on the Project Report — one source so both always match.
@@ -1806,10 +1879,10 @@ function conduitNoteLines(v,withNec){
     const runs=Math.max(acMult,roofTotalAcW.sets||1);
     acNote=`Provide ${runs}× ${conduitFor(c1.acConds,roofTotalAcW.area)} EMT for AC power, roof → elec. room`;
   } else if(cs.length>1){
-    const parts=cs.map((c,i)=>`${acMult*c.invCount}× ${conduitFor(c.acConds,c.perInvAcW.area)} EMT (A${i+1})`);
+    const parts=cs.map((c,i)=>`${c.acPerInv*c.invCount}× ${conduitFor(c.acConds,c.perInvAcW.area)} EMT (A${i+1})`);
     acNote=`Provide ${parts.join(' + ')} for AC power, roof → elec. room`;
   } else {
-    acNote=`Provide ${acMult*c1.invCount}× ${conduitFor(c1.acConds,c1.perInvAcW.area)} EMT for AC power, roof → elec. room`;
+    acNote=`Provide ${c1.acPerInv*c1.invCount}× ${conduitFor(c1.acConds,c1.perInvAcW.area)} EMT for AC power, roof → elec. room`;
   }
   return [
     `1.  ${acNote}`,
@@ -1829,12 +1902,14 @@ function conduitRows(cfg){
   const strW=wireFor(strA);
   const strPerInv=Math.ceil(cfg.strings/invCount); // strings are split across the inverters
   const dcA=strPerInv*cfg.isc*1.5625;         // combiner → inverter, per inverter
-  const dcW=wireFor(dcA);
+  const dcW=wireForParallel(dcA);
   const perInvAcA=(cfg.invKw*1000)/(invVolts*(is3ph?1.732:1))*1.25;
-  const perInvAcW=wireFor(perInvAcA);
+  const perInvAcW=wireForParallel(perInvAcA);
+  // One raceway per parallel conductor set (NEC 310.10(G)); the user multiplier can add more
+  const acPerInv=Math.max(+gv('acConduitMult')||1,perInvAcW.sets);
   const CAT6_AREA=0.0594;
   const commCond=conduitFor(invCount,CAT6_AREA);
-  return{strA,strW,dcA,dcW,strPerInv,perInvAcA,perInvAcW,acConds,invCount,commCond};
+  return{strA,strW,dcA,dcW,strPerInv,perInvAcA,perInvAcW,acPerInv,acConds,invCount,commCond};
 }
 
 const STANDARD_BREAKERS=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125,150,175,200,225,250,300,350,400,450,500,600,700,800,1000,1200,1600,2000];
@@ -1908,6 +1983,7 @@ function vals(){
   };
 }
 
+const battTot=(v,x)=>Math.round(x*v.battQty*10)/10; // per-container value → whole battery system
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const escAttr=s=>esc(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
@@ -2180,6 +2256,7 @@ function positionDaeOverlay(svgX, svgY){
         _daeRenderer.setSize(newW, newH);
         _daeCamera.aspect = newW / newH;
         _daeCamera.updateProjectionMatrix();
+        _daeDirty = true; // resizing clears the canvas
       }
     });
   });
@@ -2187,11 +2264,10 @@ function positionDaeOverlay(svgX, svgY){
 
 let _daeInstanceMap = {}; // visual_scene node name → component definition name
 
+// Map scene nodes to component names, and count the instances of each component
 function buildDaeInstanceMap(xmlText){
-  let doc;
-  try { doc = new DOMParser().parseFromString(xmlText, 'text/xml'); }
-  catch(e){ return; }
-  const nameMap = {};
+  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  const nameMap = {}, counts = {};
   doc.querySelectorAll('library_nodes node[id]').forEach(n => {
     nameMap['#'+n.getAttribute('id')] = n.getAttribute('name') || n.getAttribute('id');
   });
@@ -2199,36 +2275,15 @@ function buildDaeInstanceMap(xmlText){
   doc.querySelectorAll('visual_scene instance_node[url]').forEach(inst => {
     const url = inst.getAttribute('url');
     const defName = nameMap[url] || url.replace('#','');
-    const parentNode = inst.parentElement;
-    if(parentNode){
-      const nodeName = parentNode.getAttribute('name');
-      if(nodeName) _daeInstanceMap[nodeName] = defName;
-    }
+    counts[defName] = (counts[defName]||0) + 1;
+    const nodeName = inst.parentElement && inst.parentElement.getAttribute('name');
+    if(nodeName) _daeInstanceMap[nodeName] = defName;
   });
+  return counts;
 }
 
 function parseDaeText(xml){
-  let doc;
-  try { doc = new DOMParser().parseFromString(xml, 'text/xml'); }
-  catch(e){ $('skp-results').innerHTML=`<div class="cnote" style="color:#f5a742">Could not parse file.</div>`; return; }
-
-  buildDaeInstanceMap(xml);
-
-  // Build nameMap again for counting (buildDaeInstanceMap keeps it internal)
-  const nameMap = {};
-  doc.querySelectorAll('library_nodes node[id]').forEach(n => {
-    nameMap['#'+n.getAttribute('id')] = n.getAttribute('name') || n.getAttribute('id');
-  });
-
-  // Count instance_node references per component definition
-  const counts = {};
-  doc.querySelectorAll('visual_scene instance_node[url]').forEach(inst => {
-    const url = inst.getAttribute('url');
-    const name = nameMap[url] || url.replace('#','');
-    counts[name] = (counts[name]||0) + 1;
-  });
-
-  renderDaeResults(counts);
+  renderDaeResults(buildDaeInstanceMap(xml));
 }
 
 let _daeCounts = {};
@@ -2280,6 +2335,7 @@ function daeDismiss(key){
         obj.traverse(child => { if(child.isMesh) child.visible = false; });
       }
     });
+    _daeDirty = true;
     refitCamera();
   }
 }
@@ -2301,6 +2357,7 @@ function updateDaeLegend(){
 
 function recolorDaeScene(){
   if(!_daeScene) return;
+  _daeDirty = true;
   _daeScene.traverse(obj => {
     const compName = obj.userData.componentName;
     if(!compName) return;
@@ -2328,15 +2385,10 @@ function applySkpCount(n, totalModules, key){
   // An imported module count is this array's own — stop mirroring Array 1 or the next sync reverts it
   if(n>1&&arrMirrored(n)) _arrSetMirror(n,false);
   const modW = +agv(n,'modW') || 550;
-  const voc  = +agv(n,'voc')  || 49.9;
-  const combV= +agv(n,'combV')|| 1000;
-  const maxMps = Math.floor(combV/(voc*1.25));
-  const mps = Math.min(Math.max(1,maxMps),40);
-  const {totalStrings,actualKw} = calcStrings(totalModules, mps, modW);
-  a$(n,'strings').value = totalStrings;
-  a$(n,'mods').value = mps;
-  const kwEl = a$(n,'systemKw');
-  if(kwEl) kwEl.value = (totalModules*modW/1000).toFixed(2);
+  // Keep the imported count exact; arrSystemKwChanged strings it to the voltage limit
+  _modCountFixed[n] = true;
+  a$(n,'numMods').value = totalModules;
+  a$(n,'systemKw').value = (totalModules*modW/1000).toFixed(2);
   arrSystemKwChanged(n);
   if(key){
     const compName = decodeURIComponent(key);
@@ -2382,6 +2434,7 @@ function refitCamera(){
   _daeCamera.lookAt(center);
   _daeControls.target.copy(center);
   _daeControls.update();
+  _daeDirty = true;
 }
 
 // Release the 3D preview: stop the loop, detach OrbitControls' canvas listeners, free GPU buffers
@@ -2405,8 +2458,15 @@ function clearDaeImport(){
   const toggleRow=$('skp-preview-toggle-row'); if(toggleRow) toggleRow.style.display='none';
 }
 
-function renderDaePreview(xmlText){
-  if(typeof THREE === 'undefined') return;
+let _daeDirty = false; // something changed since the last drawn frame
+async function renderDaePreview(xmlText){
+  try { await _loadThree(); }
+  catch(e){
+    console.warn('3D preview unavailable', e);
+    $('skp-results').insertAdjacentHTML('beforeend',`<div class="cnote" style="color:#f5a742">3D preview unavailable: ${esc(e.message)}</div>`);
+    return;
+  }
+  if(xmlText !== _lastDaeXml) return; // another file or project was opened while the library loaded
 
   // Tear down previous renderer
   _disposeDae3d();
@@ -2439,13 +2499,17 @@ function renderDaePreview(xmlText){
   controls.dampingFactor = 0.08;
   _daeCamera = camera;
   _daeControls = controls;
+  controls.addEventListener('change', () => { _daeDirty = true; });
 
   const blob = new Blob([xmlText], {type:'model/vnd.collada+xml'});
   const url = URL.createObjectURL(blob);
 
-  const loader = new THREE.ColladaLoader();
+  const manager = new THREE.LoadingManager();
+  manager.onProgress = () => { _daeDirty = true; }; // textures arrive after the model
+  const loader = new THREE.ColladaLoader(manager);
   loader.load(url, collada => {
     URL.revokeObjectURL(url);
+    if(_daeRenderer !== renderer) return; // superseded while parsing
     const model = collada.scene;
     _daeScene = model;
     scene.add(model);
@@ -2481,7 +2545,9 @@ function renderDaePreview(xmlText){
       _daeAnimFrame = requestAnimationFrame(animate);
       // Skip the work while the overlay or the SLD tab is hidden
       if(wrap.style.display==='none'||!$('tab-sld').classList.contains('active')) return;
-      controls.update();
+      controls.update(); // keeps drag damping going; fires 'change' while the camera still moves
+      if(!_daeDirty) return;
+      _daeDirty = false;
       renderer.render(scene, camera);
     }
     animate();
@@ -2510,17 +2576,23 @@ function syncMvSecV(){
   const auto=_acVoltsOf(gv('invV'));
   if(_lastAutoMvSecV===null||+el.value===_lastAutoMvSecV){ el.value=String(auto); _lastAutoMvSecV=auto; }
 }
+// Feeder injection taps the distribution feeder, so the feeder voltage is the POI and transformer primary
+function _isFeederInjection(){ return ['san','ssn'].includes(gv('gridNetwork'))&&(gv('interconnType')||'radial-feeder')==='radial-feeder'; }
+function _autoPoiKv(){ return _isFeederInjection()?(+gv('feederKv')||12.47):gc('hasMvXfmr')?(+gv('mvPriKv')||13.8):_acVoltsOf(gv('invV'))/1000; }
 function syncPoiKv(){
   const el=$('poiKv'); if(!el) return;
-  const auto=gc('hasMvXfmr')?(+gv('mvPriKv')||13.8):_acVoltsOf(gv('invV'))/1000;
+  const auto=_autoPoiKv();
   if(_lastAutoPoiKv===null||Math.abs((+el.value||0)-_lastAutoPoiKv)<1e-6){ el.value=String(auto); _lastAutoPoiKv=auto; }
 }
+function _mvFieldsUI(){
+  const el=$('mvxfmr-fields');
+  if(el) el.style.display=gc('hasMvXfmr')?'block':'none';
+}
+// User switched the transformer on/off: the POI moves to the other side of it, so reset the voltage
 function toggleMvFields(){
-  const isMv=document.getElementById('hasMvXfmr').checked;
-  const el=document.getElementById('mvxfmr-fields');
-  if(el) el.style.display=isMv?'block':'none';
+  _mvFieldsUI();
   const poiEl=$('poiKv');
-  if(poiEl){ poiEl.value=isMv?(+gv('mvPriKv')||13.8).toString():String(_acVoltsOf(gv('invV'))/1000); _lastAutoPoiKv=+poiEl.value; }
+  if(poiEl){ poiEl.value=String(_autoPoiKv()); _lastAutoPoiKv=+poiEl.value; }
 }
 function mvPriKvChanged(){
   if(gc('hasMvXfmr')) $('poiKv').value=gv('mvPriKv')||'13.8';
@@ -2540,15 +2612,26 @@ function toggleBattFields(skipAutosize){
   if(el) el.style.display=on?'block':'none';
   if(!skipAutosize){ if(on) autosizeBatt(); else render(); }
 }
-function autosizeBatt(){
+// Battery fields filled by the auto-sizer, with the last value it wrote. A field the user has since
+// changed no longer matches and is left alone (BATT_MANUAL never matches). Values are per container.
+const BATT_AUTO_IDS=['battKw','battKwh','pcsKva','battV','battModel','battChem'], BATT_MANUAL='__manual__';
+let _lastAutoBatt={};
+function _battAuto(id,val,force){
+  const el=$(id), last=_lastAutoBatt[id];
+  if(!el||!(force||last==null||el.value===last)) return;
+  el.value=String(val); _lastAutoBatt[id]=el.value;
+}
+// `force`: array of field ids to re-size even if they were edited manually
+function autosizeBatt(force=[]){
   if(!gc('hasBatt')){render();return;}
-  const totalAcKw=Math.round(totalInvAcKw()*10)/10;
-  const dur=Math.max(0.5,+gv('battDuration')||2);
-  const kwhVal=Math.round(totalAcKw*dur*10)/10;
-  $('battKw').value=totalAcKw;
-  $('battKwh').value=kwhVal;
-  $('pcsKva').value=totalAcKw;
-  autosizeBattV(totalAcKw);
+  arrSyncAll(); // mirrored arrays must be current before their AC size is summed
+  const f=id=>force.includes(id);
+  const qty=Math.max(1,+gv('battQty')||1), dur=Math.max(0.5,+gv('battDuration')||2);
+  _battAuto('battKw',Math.round(totalInvAcKw()/qty*10)/10,f('battKw'));
+  const kw=+gv('battKw')||0;
+  _battAuto('battKwh',Math.round(kw*dur*10)/10,f('battKwh'));
+  _battAuto('pcsKva',kw,f('pcsKva'));
+  autosizeBattV(kw,f);
   render();
 }
 document.addEventListener('DOMContentLoaded',function(){
@@ -2599,6 +2682,13 @@ function autoFillCombV(n){
     _lastAutoCombV[n]=auto;
   }
 }
+function arrSystemKwTyped(n){ _modCountFixed[n]=false; arrSystemKwChanged(n); }
+// Re-pick the inverters for the modules already laid out (never re-strings the array)
+function arrResizeInverters(n){
+  const totalAcKw=arrActualKwDc(n)/(+agv(n,'dcAcRatio')||1.2);
+  autoFillInvV(n,totalAcKw); autoFillInvCount(n,totalAcKw); autoFillInvModel(n);
+  autosizeBatt();
+}
 function arrSystemKwChanged(n){
   const systemKw=+agv(n,'systemKw');
   const modW=+agv(n,'modW')||550;
@@ -2618,14 +2708,17 @@ function arrSystemKwChanged(n){
   const mps=Math.min(Math.max(1,maxMps),40);
   // Round to nearest whole-string count — avoids partial strings on auto-fill.
   // User can still create partial strings by manually editing strings/mods fields.
-  const cleanStrings=Math.max(1,Math.round(idealMods/mps));
-  const cleanMods=cleanStrings*mps;
+  // A typed or imported module count is kept exactly, with a partial last string if needed.
+  const fixedMods=_modCountFixed[n]?(+agv(n,'numMods')||0):0;
+  const cleanStrings=fixedMods?Math.ceil(fixedMods/mps):Math.max(1,Math.round(idealMods/mps));
+  const cleanMods=fixedMods||cleanStrings*mps;
+  const lastMods=cleanMods-(cleanStrings-1)*mps;
   const cleanKw=cleanMods*modW/1000;
   a$(n,'strings').value=cleanStrings;
-  a$(n,'mods').value=mps;
+  a$(n,'mods').value=cleanStrings===1?lastMods:mps;
   const numModsEl=a$(n,'numMods'); if(numModsEl) numModsEl.value=cleanMods;
   const note=a$(n,'system-kw-note');
-  if(note) note.textContent=`${cleanStrings} strings × ${mps} mods/string = ${cleanMods} modules · ${cleanKw.toFixed(2)} kW DC · max ${mps} mods @ ${combV}VDC`;
+  if(note) note.textContent=`${lastMods<mps&&cleanStrings>1?`${cleanStrings-1}×${mps} + 1×${lastMods} mods`:`${cleanStrings} strings × ${lastMods} mods/string`} = ${cleanMods} modules · ${cleanKw.toFixed(2)} kW DC · max ${mps} mods @ ${combV}VDC${lastMods<4&&cleanStrings>1&&lastMods<mps?` ⚠ partial string of ${lastMods} mod${lastMods>1?'s':''} — adjust count`:''}`;
   const totalAcKw=cleanKw/dcAcRatio;
   autoFillInvV(n, totalAcKw);
   autoFillInvCount(n, totalAcKw);
@@ -2647,7 +2740,7 @@ function arrStringsChanged(n){
     const totalAcKw=dcKw/(+agv(n,'dcAcRatio')||1.2);
     autoFillInvV(n,totalAcKw); autoFillInvCount(n,totalAcKw); autoFillInvModel(n);
   }
-  render();
+  autosizeBatt();
 }
 function arrModsChanged(n){
   const systemKw=+agv(n,'systemKw');
@@ -2676,11 +2769,12 @@ function arrModsChanged(n){
     const totalAcKw=dcKw/(+agv(n,'dcAcRatio')||1.2);
     autoFillInvV(n,totalAcKw); autoFillInvCount(n,totalAcKw); autoFillInvModel(n);
   }
-  render();
+  autosizeBatt();
 }
 function arrNumModsChanged(n){
   const numMods=+agv(n,'numMods');
   const modW=+agv(n,'modW')||550;
+  _modCountFixed[n]=numMods>0;
   if(numMods>0&&modW>0){
     const systemKw=numMods*modW/1000;
     const kwEl=a$(n,'systemKw');
@@ -2699,7 +2793,7 @@ function arrNumModsChanged(n){
   }
   arrModsChanged(n);
 }
-function arrModWChanged(n){ if(+agv(n,'systemKw')>0) arrSystemKwChanged(n); else if(+agv(n,'numMods')>0) arrNumModsChanged(n); else render(); }
+function arrModWChanged(n){ if(_modCountFixed[n]) arrNumModsChanged(n); else if(+agv(n,'systemKw')>0) arrSystemKwChanged(n); else if(+agv(n,'numMods')>0) arrNumModsChanged(n); else render(); }
 function arrVocChanged(n){ if(+agv(n,'systemKw')>0) arrSystemKwChanged(n); else { autoFillCombV(n); render(); } }
 function arrCombVChanged(n){
   arrNs().forEach(k=>{_lastAutoCombV[k]=-1;}); // user manually set — don't auto-override
@@ -2719,27 +2813,30 @@ function arrCombVChanged(n){
 function arrDcAcRatioChanged(n){
   if(+agv(n,'systemKw')>0){
     _lastAutoInvKw[n]=null; _lastAutoInvCount[n]=null;
-    arrSystemKwChanged(n);
+    arrResizeInverters(n);
   } else render();
 }
-function arrInvCountChanged(n){ _lastAutoInvCount[n]=-1; if(+agv(n,'systemKw')>0) arrSystemKwChanged(n); else if(gc('hasBatt')) autosizeBatt(); else render(); }
+function arrInvCountChanged(n){ _lastAutoInvCount[n]=-1; if(+agv(n,'systemKw')>0) arrResizeInverters(n); else autosizeBatt(); }
 // Array 1 wrappers — preserve existing oninput= attribute names in HTML
-function systemKwChanged(){ arrSystemKwChanged(1); }
+function systemKwChanged(){ arrSystemKwTyped(1); }
 function stringsChanged(){ arrStringsChanged(1); }
 function modsChanged(){ arrModsChanged(1); }
 function modWChanged(){ arrModWChanged(1); }
 function vocChanged(){ arrVocChanged(1); }
 function combVChanged(){ arrCombVChanged(1); }
 function dcAcRatioChanged(){ arrDcAcRatioChanged(1); }
+// Hybrid implies a DC-coupled battery; leaving hybrid puts back whatever was set before it
+let _preHybrid=null;
 function invTypeChanged(){
-  const isHybrid = gv('invType') === 'hybrid';
-  const battEl = $('hasBatt');
-  if(battEl){
-    battEl.checked = isHybrid;
-    if(isHybrid){ const ce=$('battCouple'); if(ce) ce.value='dc'; }
-    toggleBattFields(true);
+  const batt=$('hasBatt'), couple=$('battCouple');
+  if(gv('invType')==='hybrid'){
+    if(!_preHybrid) _preHybrid={batt:batt.checked,couple:couple.value};
+    batt.checked=true; couple.value='dc';
+  } else if(_preHybrid){
+    batt.checked=_preHybrid.batt; couple.value=_preHybrid.couple;
+    _preHybrid=null;
   }
-  render();
+  toggleBattFields();
 }
 function invKwChanged(){ arrInvKwChanged(1); }
 function invVChanged(){ _lastAutoInvV[1]=-1; autoFillInvModel(1); render(); }
@@ -2785,12 +2882,11 @@ const BATT_PRESETS = {
   'HV 800VDC':        { model: 'CATL EnerOne',              chem: 'LFP' },
   'HV 1000–1500VDC':  { model: 'Tesla Megapack 2XL',        chem: 'LFP' },
 };
-function autosizeBattV(kw){
+function autosizeBattV(kw,f){
   const vKey = kw<=3 ? '48VDC' : kw<=5 ? '51.2VDC' : kw<=30 ? '~350–450VDC' : 'HV 500VDC';
-  const sel=$('battV');
-  if(sel) sel.value=vKey;
-  const p=BATT_PRESETS[vKey];
-  if(p){ if(p.model) $('battModel').value=p.model; $('battChem').value=p.chem; }
+  _battAuto('battV',vKey,f('battV'));
+  const p=BATT_PRESETS[gv('battV')];
+  if(p){ if(p.model) _battAuto('battModel',p.model,f('battModel')); _battAuto('battChem',p.chem,f('battChem')); }
 }
 const CHEM_SOC = {
   'LFP':       { min:10, max:95 },
@@ -2866,9 +2962,10 @@ function _gridNetworkUI(){
 // restored values, without the auto-changes the individual change handlers make
 function syncConditionalUI(){
   toggleBattFields(true);
-  toggleMvFields();
+  _mvFieldsUI();
   toggleProtRelayFields();
   _gridNetworkUI();
+  _anLoadTypeUI();
   const tf=$('telemetry-fields'); if(tf) tf.style.display=gc('hasTelemetry')?'block':'none';
   const cw=$('customNotesWrap'); if(cw) cw.style.display=gc('showCustomNotes')?'block':'none';
 }
@@ -2897,7 +2994,7 @@ function interconnTypeChanged(){
     const mvCb=$('hasMvXfmr');
     if(mvCb&&!mvCb.checked){ mvCb.checked=true; toggleMvFields(); }
     const prCb=$('hasProtRelay');
-    if(prCb&&!prCb.checked) prCb.checked=true;
+    if(prCb&&!prCb.checked){ prCb.checked=true; toggleProtRelayFields(); }
     if(!gc('hasTelemetry')){
       const telCb=$('hasTelemetry');
       if(telCb){ telCb.checked=true; telemetryToggled(); return; }
@@ -3068,6 +3165,7 @@ function render(){
   _showConduitNotes = gc('showConduitNotes');
   _showNecNotes = gc('showNecNotes');
   arrSyncAll();
+  $('mv-pri-wrap').style.display=_isFeederInjection()?'none':''; // the feeder voltage field sets it there
   syncMvSecV();
   syncPoiKv();
   // Show RSD location row only for MLPE/micro paths (not PVHCS, which places its own dedicated device)
@@ -3081,15 +3179,7 @@ function render(){
   const v=vals();
   $('rsd-method-row').style.display = (v.hasRSD && v.invType !== 'micro') ? 'flex' : 'none';
   $('rsdMethod').options[0].text = 'MLPE — DC Optimizers (integrated PVHCS)';
-  // Compute modsLast for partial last string (when systemKw auto-calculated)
-  function getModsLast(sysKw, strings, mods, modW){
-    if(!sysKw||sysKw<=0) return mods;
-    const totalMods=Math.round(sysKw*1000/modW);
-    const rem=totalMods-(strings-1)*mods; // modules in final string
-    return Math.min(Math.max(1,rem),mods);
-  }
-  const arr1SysKw=+gv('systemKw');
-  const arr1ModsLast=getModsLast(arr1SysKw,v.strings,v.mods,v.modW);
+  const arr1ModsLast=arrModsLast(1); // partial last string, if any
   // kW = full strings × mods × modW + last string × modsLast × modW
   const arr1TotalMods=(v.strings-1)*v.mods+arr1ModsLast;
   const arrayKw=(arr1TotalMods*v.modW/1000).toFixed(2);
@@ -3104,7 +3194,7 @@ function render(){
   // Per-array electrical calcs (index 0 = Array 1)
   const _acV=str=>str.startsWith('120')?120:str.startsWith('240')?240:str.startsWith('208')?208:str.startsWith('600')?600:480;
   const arrCalc=v.arrays.map(a=>{
-    const modsLast=getModsLast(a.systemKwRaw,a.strings,a.mods,a.modW);
+    const modsLast=arrModsLast(a.n);
     const totalMods=(a.strings-1)*a.mods+modsLast;
     const volts=_acV(a.invV), ph3=a.invV.includes('3ph');
     const perInvRaw=(a.invKw*1000)/(volts*(ph3?1.732:1));
@@ -3154,10 +3244,10 @@ function render(){
     const cRate=(v.battKw/v.battKwh).toFixed(2);
     const usableKwh=(v.battKwh*(v.battSocMax-v.battSocMin)/100).toFixed(1);
     const usableDur=(usableKwh/v.battKw).toFixed(1);
-    $('s-batt').textContent=`${v.battKw} kW · ${v.battKwh} kWh (${usableKwh} kWh usable) · ${usableDur}h · C/${(1/cRate).toFixed(1)}`;
+    $('s-batt').textContent=`${battTot(v,v.battKw)} kW · ${battTot(v,v.battKwh)} kWh (${battTot(v,+usableKwh)} kWh usable) · ${usableDur}h · C/${(1/cRate).toFixed(1)}`;
     const invKwTotal=Math.round(arrCalc.reduce((t,c)=>t+c.invAcKw,0)*10)/10;
     const battDur=+gv('battDuration')||2;
-    $('batt-calc').textContent=`Auto: ${invKwTotal} kW AC × ${battDur}h = ${(invKwTotal*battDur).toFixed(1)} kWh  ·  Gross: ${v.battKwh} kWh · Usable: ${usableKwh} kWh (SOC ${v.battSocMin}–${v.battSocMax}%) · Duration: ${usableDur}h · C-rate: ${cRate}C`;
+    $('batt-calc').textContent=`Auto-size target: ${invKwTotal} kW AC × ${battDur}h = ${(invKwTotal*battDur).toFixed(1)} kWh  ·  ${v.battQty>1?`Each of ${v.battQty}: `:''}Gross: ${v.battKwh} kWh · Usable: ${usableKwh} kWh (SOC ${v.battSocMin}–${v.battSocMax}%) · Duration: ${usableDur}h · C-rate: ${cRate}C`;
     const battVdc=battVMin(v.battV);
     const battDcAraw=(v.battKw*1000)/battVdc;
     const battFuseMin=battDcAraw*1.25;
@@ -3198,7 +3288,7 @@ function render(){
   const _poiLabel=v.poiKv>=1?`${v.poiKv} kV`:`${(v.poiKv*1000).toFixed(0)}V`;
   el.push(`<text x="22" y="58" style="fill:#707890;font-family:'Avenir Next','Avenir',sans-serif;font-size:11px">${esc(v.designer)} &bull; ${esc(v.utilityName)} &bull; POI: ${_poiLabel}</text>`);
   el.push(`<a href="https://lightboxenergy.com" target="_blank"><image href="${LOGO_B64}" x="${LOGO_X}" y="${LOGO_Y}" width="${LOGO_W}" height="${LOGO_H}" preserveAspectRatio="xMidYMid meet"/></a>`);
-  const battSummary=v.hasBatt?`${v.battKw} kW / ${v.battKwh} kWh BESS`:'';
+  const battSummary=v.hasBatt?`${battTot(v,v.battKw)} kW / ${battTot(v,v.battKwh)} kWh BESS`:'';
   const kwSummary=`${v.hasArr2?totalKwDc.toFixed(2):arrayKw} kW PV`;
   el.push(`<text x="${LOGO_X-10}" y="34" style="fill:#4a5580;font-family:'Avenir Next','Avenir',sans-serif;font-size:12px;font-weight:500" text-anchor="end">${kwSummary}${battSummary?' &bull; '+battSummary:''}</text>`);
   el.push(`<text x="${LOGO_X-10}" y="52" style="fill:#707890;font-family:'Avenir Next','Avenir',sans-serif;font-size:11px" text-anchor="end">${new Date().toLocaleDateString()}</text>`);
@@ -3262,7 +3352,7 @@ function render(){
     function renderBessContainer(contTop){
       const isDc = v.battCouple === 'dc';
       const h = isDc ? dcContH : contH;
-      el.push(`<text x="${BATTCX}" y="${contTop-4}" class="sld-note" text-anchor="middle" style="fill:#1e8a60;font-weight:600">${qtyLabel}${isDc?'Battery Bank (DC-coupled)':'BESS Container'}</text>`);
+      el.push(`<text x="${BATTCX}" y="${contTop-4}" class="sld-note" text-anchor="middle" style="fill:#1e8a60;font-weight:600">${qtyLabel}${isDc?'Battery Bank (DC-coupled)':'BESS Container'}${v.battQty>1?' — ratings each':''}</text>`);
       el.push(`<rect x="${BX2}" y="${contTop}" width="${BW2}" height="${h}" rx="7" fill="#ebf8f3" stroke="#1e8a60" stroke-width="1.5"/>`);
       if(!isDc){
         // PCS / Inverter section — AC-coupled only (DC-coupled uses the hybrid inverter as PCS)
@@ -3434,7 +3524,7 @@ function render(){
     if(v.hasSPD){
       el.push(wireAC(MCX,y,MCX,y+W)); y+=W;
       el.push(wireAC(MCX,y,MCX,y+W));
-      el.push(spdSym(MCX,y+Math.round(W/2),true,'right',`${v.invV} · Type 2`));
+      el.push(spdSym(MCX,y+Math.round(W/2),true,v.hasRSD&&v.rsdMethod==='pvhcs'?'left':'right',`${v.invV} · Type 2`));
       y+=W;
     }
     // Protection relay — mandatory for feeder injection
@@ -3784,7 +3874,6 @@ function render(){
   ) : '';
   // AC conduit run multiplier (used by the sidebar conduit schedule)
   const acMult=+gv('acConduitMult')||1;
-  const mPfx=`${acMult}× `;
   const boldStyle=`fill:#1a2040;font-family:'Avenir Next','Avenir',sans-serif;font-size:11px;font-weight:700`;
   const italicNote=`fill:#8a90a8;font-family:'Avenir Next','Avenir',sans-serif;font-size:8px;font-style:italic`;
   function necDiv(y){ return `<line x1="${LX+6}" y1="${NY+y}" x2="${LX+NW-6}" y2="${NY+y}" stroke="#d0d5e8" stroke-width="0.7"/>`; }
@@ -3919,15 +4008,17 @@ function render(){
   if(v.hasRSD && v.rsdMethod==='pvhcs'){
     const pvC='#7a5ca0', pvF='#f4f0ff';
     const RSD_X=MCX+BW/2+20;
-    const ctrlW=200, ctrlH=54, initW=170, initH=50;
-    const ctrlY=acDiscY+Math.round((54-ctrlH)/2);
+    const ctrlW=isFeederMode?180:200, ctrlH=54, initW=170, initH=50;
+    // Feeder injection has no AC disconnect: hang the transmitter below the initiating device, off the switchgear
+    const ctrlY=isFeederMode?panelBot+16:acDiscY+Math.round((54-ctrlH)/2);
     const initY=panelY+Math.round((64-initH)/2);
     const ctrlCX=RSD_X+ctrlW/2;
-    // Horizontal wire: AC disconnect right edge → PVHCS Controller
-    el.push(`<line x1="${MCX+BW/2-15}" y1="${acDiscY+27}" x2="${RSD_X}" y2="${ctrlY+Math.round(ctrlH/2)}" stroke="${pvC}" stroke-width="1" stroke-dasharray="5 3"/>`);
+    // Wire: AC disconnect (or LV switchgear) right edge → PVHCS Controller
+    if(isFeederMode) el.push(`<path d="M ${MCX+BW/2} ${panelBot-6} H ${MCX+BW/2+10} V ${ctrlY+27} H ${RSD_X}" stroke="${pvC}" stroke-width="1" stroke-dasharray="5 3" fill="none"/>`);
+    else el.push(`<line x1="${MCX+BW/2-15}" y1="${acDiscY+27}" x2="${RSD_X}" y2="${ctrlY+Math.round(ctrlH/2)}" stroke="${pvC}" stroke-width="1" stroke-dasharray="5 3"/>`);
     // Vertical control wire: PVHCS Controller → RSD Initiation Device
-    el.push(`<line x1="${ctrlCX}" y1="${ctrlY+ctrlH}" x2="${ctrlCX}" y2="${initY}" stroke="${pvC}" stroke-width="1" stroke-dasharray="5 3"/>`);
-    el.push(`<text x="${ctrlCX+4}" y="${Math.round((ctrlY+ctrlH+initY)/2)+4}" class="sld-note" style="fill:${pvC};font-style:italic">control/signal circuit</text>`);
+    el.push(`<line x1="${ctrlCX}" y1="${isFeederMode?initY+initH:ctrlY+ctrlH}" x2="${ctrlCX}" y2="${isFeederMode?ctrlY:initY}" stroke="${pvC}" stroke-width="1" stroke-dasharray="5 3"/>`);
+    el.push(`<text x="${ctrlCX+4}" y="${isFeederMode?Math.round((initY+initH+ctrlY)/2)+4:Math.round((ctrlY+ctrlH+initY)/2)+4}" class="sld-note" style="fill:${pvC};font-style:italic">control/signal circuit</text>`);
     // PVHCS Controller box
     el.push(compBox(RSD_X,ctrlY,ctrlW,ctrlH,pvF,pvC,'RSD Transmitter','Signal to shutdown receivers','NEC 690.12(C)'));
     // RSD Initiating Device box
@@ -4024,8 +4115,8 @@ function render(){
     function arrBlock(c){
       const rinv=c.invCount>1?` · ×${c.invCount} runs`:'';
       return crow('String / source circuit (per string)',`${awgStr(c.strW)} · ${conduitFor(3,c.strW.area)} EMT  (${c.strA.toFixed(1)} A req.)`)
-        +crow(`DC output (combiner → inverter${c.invCount>1?', per inverter':''})`,`${awgStr(c.dcW)} · ${conduitFor(3,c.dcW.area)} EMT${rinv}  (${c.strPerInv} str · ${c.dcA.toFixed(1)} A req.)`)
-        +crow('AC output (inverter → panel)',`${awgStr(c.perInvAcW)} · ${conduitFor(c.acConds,c.perInvAcW.area)} EMT${rinv}  (${c.perInvAcA.toFixed(1)} A req.)`)
+        +crow(`DC output (combiner → inverter${c.invCount>1?', per inverter':''})`,`${awgStr(c.dcW)} · ${c.dcW.sets>1?c.dcW.sets+'× ':''}${conduitFor(3,c.dcW.area)} EMT${rinv}  (${c.strPerInv} str · ${c.dcA.toFixed(1)} A req.)`)
+        +crow('AC output (inverter → panel)',`${awgStr(c.perInvAcW)} · ${c.perInvAcW.sets>1?c.perInvAcW.sets+'× ':''}${conduitFor(c.acConds,c.perInvAcW.area)} EMT${rinv}  (${c.perInvAcA.toFixed(1)} A req.)`)
         +crow('PV comms (inverter → DAS)',`Cat6 · ×${c.invCount} cable${c.invCount>1?'s':''} · ${c.commCond} EMT`);
     }
     let ch = '';
@@ -4052,7 +4143,7 @@ function render(){
     if(v.hasArr2){
       $('c-roof-branch').textContent = cArr.map((c,i)=>{const r=c.invCount>1?` ×${c.invCount} runs`:''; return `Arr${i+1}: ${awgStr(c.perInvAcW)}${r}  (${c.perInvAcA.toFixed(1)} A ea.)`;}).join(' · ');
     } else {
-      $('c-roof-branch').textContent = `${awgStr(perInvAcW)} · ${conduitFor(acConductors, perInvAcW.area)} EMT · ×${v.invCount} runs  (${perInvAcA.toFixed(1)} A req.)`;
+      $('c-roof-branch').textContent = `${awgStr(perInvAcW)} · ${perInvAcW.sets>1?perInvAcW.sets+'× ':''}${conduitFor(acConductors, perInvAcW.area)} EMT · ×${v.invCount} runs  (${perInvAcA.toFixed(1)} A req.)`;
     }
     roofMainLbl.textContent = v.hasArr2 ? 'AC combiner → elec. room (combined run)' : 'Combiner → elec. room (single run)';
     const roofRuns=Math.max(acMult,roofTotalAcW.sets||1);
@@ -4061,10 +4152,10 @@ function render(){
     roofBranchRow.style.display = 'none';
     if(v.hasArr2){
       roofMainLbl.textContent = 'Direct runs (all inverters → elec. room)';
-      $('c-roof-main').textContent = cArr.map((c,i)=>{const r=c.invCount>1?` ×${c.invCount} runs`:''; return `Arr${i+1}: ${mPfx}${awgStr(c.perInvAcW)}${r}  (${c.perInvAcA.toFixed(1)} A ea.)`;}).join(' · ');
+      $('c-roof-main').textContent = cArr.map((c,i)=>{const r=c.invCount>1?` ×${c.invCount} runs`:''; return `Arr${i+1}: ${c.acPerInv}× EMT · ${awgStr(c.perInvAcW)}${r}  (${c.perInvAcA.toFixed(1)} A ea.)`;}).join(' · ');
     } else {
       roofMainLbl.textContent = v.invCount > 1 ? `Direct runs (×${v.invCount} inverters → elec. room)` : 'Direct run (inverter → elec. room)';
-      $('c-roof-main').textContent = `${awgStr(perInvAcW)} · ${mPfx}${conduitFor(acConductors, perInvAcW.area)} EMT${perInvLabel}  (${perInvAcA.toFixed(1)} A req.)`;
+      $('c-roof-main').textContent = `${awgStr(perInvAcW)} · ${c1.acPerInv}× ${conduitFor(acConductors, perInvAcW.area)} EMT${perInvLabel}  (${perInvAcA.toFixed(1)} A req.)`;
     }
   }
   $('c-roof-comm').textContent = `Cat6 · ×${roofCommRuns} cable${roofCommRuns>1?'s':''} · ${roofCommCond} EMT  (NEC 800/725 Cl.2)`;
@@ -4093,8 +4184,8 @@ function render(){
     const vocNec=a.mods*a.voc*1.25;
     if(vocNec>a.combV) designWarn.push(`${arrTag(a)}string Voc ×1.25 = ${Math.ceil(vocNec)} V exceeds ${a.combV} VDC rating`);
     const c=cArr[i];
-    if(c.perInvAcA>wireMaxA) designWarn.push(`${arrTag(a)}AC output ${c.perInvAcA.toFixed(0)} A per inverter exceeds largest conductor (${wireMaxA} A) — parallel sets required`);
-    if(c.dcA>wireMaxA) designWarn.push(`${arrTag(a)}DC ${c.dcA.toFixed(0)} A per inverter exceeds largest conductor (${wireMaxA} A) — parallel sets required`);
+    if(c.perInvAcA>wireMaxA) designWarn.push(`${arrTag(a)}AC output ${c.perInvAcA.toFixed(0)} A per inverter exceeds largest conductor (${wireMaxA} A) — sized as ${c.perInvAcW.sets} parallel sets`);
+    if(c.dcA>wireMaxA) designWarn.push(`${arrTag(a)}DC ${c.dcA.toFixed(0)} A per inverter exceeds largest conductor (${wireMaxA} A) — sized as ${c.dcW.sets} parallel sets`);
   });
   if(totalInvAcA*1.25>bkrMaxA) designWarn.push(`PV breaker requirement ${(totalInvAcA*1.25).toFixed(0)} A exceeds ${bkrMaxA} A — use switchgear / supply-side connection`);
   const warnEl=$('s-warn');
@@ -4132,7 +4223,8 @@ function exportSVG(){
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 
-function exportPDF(){
+async function exportPDF(){
+  try{ await _loadJsPdf(); }catch(e){ alert('PDF generation failed: '+e.message); return; }
   const v=vals();
   const svg=$('sld-svg');
   const W=svg.viewBox.baseVal.width||svg.width.baseVal.value;
@@ -4256,6 +4348,47 @@ function pvLayoutFileSelected(f){
     renderReport();
   };
   reader.readAsDataURL(f);
+}
+
+// ── Report logos: each can be hidden or replaced with an uploaded PNG ─────────
+let _rptLogos={1:null,2:null}; // uploaded image (data URL), null = default
+const _RPT_LOGO_DEFAULT={1:{src:'logo.png',name:'Lightbox'},2:{src:'dgs_logo.png',name:'DGS'}};
+function renderRptLogos(){
+  const shown=[1,2].map(i=>{
+    const img=$('rpt-logo'+i), def=_RPT_LOGO_DEFAULT[i], custom=_rptLogos[i], on=gc('rptLogo'+i+'Show');
+    const src=custom||def.src;
+    if(img.getAttribute('src')!==src) img.src=src;
+    img.alt=custom?'Logo':def.name;
+    img.style.display=on?'':'none';
+    $('rptLogo'+i+'Name').textContent=custom?'Uploaded logo':def.name;
+    $('rptLogo'+i+'Reset').style.display=custom?'':'none';
+    return on;
+  });
+  $('rpt-logo-divider').style.display=shown[0]&&shown[1]?'':'none';
+  $('rpt-logos-row').style.display=shown[0]||shown[1]?'':'none';
+}
+function rptLogoReset(i){ _rptLogos[i]=null; renderRptLogos(); saveState(); }
+function rptLogoFile(i,input){
+  const f=input.files[0];
+  input.value=''; // so the same file can be picked again
+  if(!f) return;
+  const url=URL.createObjectURL(f), img=new Image();
+  const fail=()=>{ URL.revokeObjectURL(url); alert('That file could not be used. Please choose a PNG image.'); };
+  if(f.type!=='image/png'){ fail(); return; }
+  img.onerror=fail;
+  img.onload=()=>{
+    // Logos print at most 120×38 px on the page — 8× that is plenty and keeps saved projects small
+    const k=Math.min(1,960/img.naturalWidth,304/img.naturalHeight);
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.naturalWidth*k)); c.height=Math.max(1,Math.round(img.naturalHeight*k));
+    const ctx=c.getContext('2d'); ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(url);
+    _rptLogos[i]=c.toDataURL('image/png');
+    $('rptLogo'+i+'Show').checked=true;
+    renderRptLogos(); saveState();
+  };
+  img.src=url;
 }
 
 // ── Inline image handles (crop + margin) ─────────────────────────────────────
@@ -4852,6 +4985,7 @@ async function downloadRptPDF(){
   const ic=$('rpt-img-canvas'), hc=$('rpt-handles-canvas');
   const dateEl=$('rpt-date');
   try{
+    await Promise.all([_loadJsPdf(),_loadHtml2canvas()]);
     rptFlushBlankLines(); // never export an empty placeholder line
     const page=$('rpt-page');
     page.classList.add('rpt-exporting'); // hide editing outlines / badge in the capture
@@ -4996,9 +5130,8 @@ function syncAnalysisFromSLD(){
 
   // Invalidate PVWatts cache if the system params it was fetched for have changed
   if(_anPvWattsData){
-    const prevPv=parseFloat(gv('an-pvKw'))||0;
-    const prevDcAc=parseFloat(gv('an-dcAc'))||0;
-    if(Math.abs(pvKw-prevPv)>0.05||Math.abs(dcAcRatio-prevDcAc)>0.005){
+    // Compare at the precision the fields hold; a blank system size leaves the PV field untouched
+    if((pvKw>0&&pvKw.toFixed(1)!==gv('an-pvKw'))||dcAcRatio.toFixed(2)!==gv('an-dcAc')){
       _anPvWattsData=null;
       const s=$('an-pvw-status');
       s.style.color='#f5a742';
@@ -5069,11 +5202,15 @@ function anExportChanged(){
   anExportHint(); render();
 }
 
+function _anLoadTypeUI(){
+  const csv=gv('an-loadType')==='csv';
+  $('an-csv-row').style.display=csv?'block':'none';
+  $('an-peakKw-row').style.display=csv?'none':'block';
+  $('an-load-shape-params').style.display=csv?'none':'block';
+}
 function anLoadTypeChanged(){
   const t=gv('an-loadType');
-  $('an-csv-row').style.display=t==='csv'?'block':'none';
-  $('an-peakKw-row').style.display=t==='csv'?'none':'block';
-  $('an-load-shape-params').style.display=t==='csv'?'none':'block';
+  _anLoadTypeUI();
   if(t==='commercial'){$('an-load-base').value=15;$('an-load-wkend').value=25;}
   else if(t==='residential'){$('an-load-base').value=20;$('an-load-wkend').value=80;}
   else if(t==='flat'){$('an-load-base').value=100;$('an-load-wkend').value=100;}
@@ -5097,18 +5234,14 @@ function anSyncPeakAnnual(){
 function _normLoadStats(){
   const type=gv('an-loadType');
   if(type==='csv') return null;
-  const opts={...getLoadOpts(),annualKwh:0};
-  const norm=makeLoadProfile(type,1,opts);
-  const total=norm.reduce((s,v)=>s+v,0)||1;
-  const peak=Math.max(...norm)||1;
-  return{total,peak};
+  return normLoadProfile(type,getLoadOpts());
 }
 
 function anPeakKwChanged(){
   _anAnnualIsMaster=false;
   const ns=_normLoadStats(); if(!ns){renderLoadPreview();return;}
   const peakKw=parseFloat(gv('an-peakKw'));
-  if(!peakKw||peakKw<=0) return;
+  if(!peakKw||peakKw<=0){renderLoadPreview();return;}
   const annual=Math.round(peakKw*ns.total/ns.peak);
   $('an-annualKwh').value=annual;
   renderLoadPreview();
@@ -5307,27 +5440,31 @@ function loadHourShape(type, hour, isWD, base, wkend){
 
 const _AN_MSTARTS=[0,31,59,90,120,151,181,212,243,273,304,334];
 
-function makeLoadProfile(type, peakKw, opts){
-  const o=opts||getLoadOpts();
-  // Build normalized profile (peak=1 per shape + monthly factors)
+// Full-year load shape before scaling to kW. The last one is cached: a keystroke in the peak or
+// annual field only rescales it, and only a shape change (type, base, weekend, monthly) rebuilds it.
+let _normLoad=null;
+function normLoadProfile(type, o){
+  const key=[type,o.base,o.wkend,...o.mf].join('|');
+  if(_normLoad&&_normLoad.key===key) return _normLoad;
   const norm=new Float32Array(8760);
+  let total=0, peak=0;
   for(let h=0;h<8760;h++){
     const doy=Math.floor(h/24), hour=h%24;
     const dow=(doy+1)%7, isWD=dow>=1&&dow<=5;
     let mi=11; for(let m=0;m<11;m++) if(doy<_AN_MSTARTS[m+1]){mi=m;break;}
     norm[h]=Math.max(0, loadHourShape(type,hour,isWD,o.base,o.wkend)*o.mf[mi]);
+    total+=norm[h]; if(norm[h]>peak) peak=norm[h];
   }
-  // Derive amplitude: from annual kWh target if provided, else from peak demand
-  let amplitude;
-  if(o.annualKwh>0){
-    const normTotal=norm.reduce((s,v)=>s+v,0)||1;
-    amplitude=o.annualKwh/normTotal; // kW — may differ from peakKw
-  } else {
-    amplitude=peakKw;
-  }
-  const load=new Float32Array(8760);
-  for(let h=0;h<8760;h++) load[h]=norm[h]*amplitude;
-  return load;
+  return _normLoad={key,norm,total:total||1,peak:peak||1};
+}
+// kW multiplier: from the annual kWh target if provided, else from peak demand
+function loadAmplitude(type, peakKw, o){
+  return o.annualKwh>0?o.annualKwh/normLoadProfile(type,o).total:peakKw;
+}
+function makeLoadProfile(type, peakKw, opts){
+  const o=opts||getLoadOpts();
+  const amplitude=loadAmplitude(type,peakKw,o);
+  return normLoadProfile(type,o).norm.map(v=>v*amplitude);
 }
 
 // ── Load Profile Preview Chart ────────────────────────────────────────────────
@@ -5386,15 +5523,10 @@ function renderLoadPreview(){
   const mi=isYear?0:parseInt(selVal)||0;
 
   // Compute amplitude (same logic as makeLoadProfile)
-  let amplitude=peakKw;
-  if(o.annualKwh>0){
-    const normTotal=makeLoadProfile(type,1,{...o,annualKwh:0}).reduce((s,v)=>s+v,0)||1;
-    amplitude=o.annualKwh/normTotal;
-  }
+  const amplitude=loadAmplitude(type,peakKw,o);
 
   // Annual kWh estimate
-  const estProfile=makeLoadProfile(type,peakKw,o);
-  const estKwh=Math.round(estProfile.reduce((s,v)=>s+v,0));
+  const estKwh=Math.round(amplitude*normLoadProfile(type,o).total);
   if(o.annualKwh>0){
     $('an-load-preview-kwh').textContent=`${o.annualKwh.toLocaleString()} kWh/yr`;
     $('an-implied-kwh').textContent='';
@@ -5521,7 +5653,7 @@ function simulate(pv,load,exportLimKw,battKw,battKwh,rte){
 }
 
 // ── Auto-run plumbing ────────────────────────────────────────────────────────
-let _anRunTimer=null, _anRunning=false, _anCanAutoRun=false, _anRerun=false, _anDirty=false;
+let _anRunId=0, _anRunTimer=null, _anRunning=false, _anCanAutoRun=false, _anRerun=false, _anDirty=false;
 // Tabs that show analysis results (the report and debug tabs use annual production / sim output)
 function _anResultsVisible(){ return ['analysis','report','debug'].some(t=>$('tab-'+t)&&$('tab-'+t).classList.contains('active')); }
 function scheduleAnalysis(ms=900){
@@ -5537,9 +5669,12 @@ function scheduleAnalysis(ms=900){
 // ── Main Analysis Runner ─────────────────────────────────────────────────────
 async function runAnalysis(){
   _anRunning=true;
+  const runId=_anRunId;
+  // Yield so the status text paints; false when the project was replaced meanwhile
+  const pause=async ms=>{ await new Promise(r=>setTimeout(r,ms)); return runId===_anRunId; };
   $('an-status').textContent='Generating profiles…';
-  await new Promise(r=>setTimeout(r,15));
   try{
+    if(!await pause(15)) return;
     const pvKw=parseFloat(gv('an-pvKw'))||13;
     const dcAcRatio=parseFloat(gv('an-dcAc'))||1.2;
     const losses=anNum('an-losses',14);
@@ -5572,7 +5707,7 @@ async function runAnalysis(){
     const load=loadType==='csv'?_anCsvData:makeLoadProfile(loadType,peakKw,loadOpts);
 
     $('an-status').textContent='Running baseline…';
-    await new Promise(r=>setTimeout(r,5));
+    if(!await pause(5)) return;
 
     const base=simulate(pv,load,exportLimKw,0,0,1.0);
     _anSimBase=base;
@@ -5596,7 +5731,7 @@ async function runAnalysis(){
 
     // Compute full-recovery size FIRST so the sweep range is always correct.
     $('an-status').textContent='Finding full-recovery size…';
-    await new Promise(r=>setTimeout(r,5));
+    if(!await pause(5)) return;
     let fullRecKwh=null;
     if(totalCurt>0){
       const hugeBattKwh=Math.ceil(totalCurt);
@@ -5607,7 +5742,7 @@ async function runAnalysis(){
     }
 
     $('an-status').textContent='Running battery sweep…';
-    await new Promise(r=>setTimeout(r,5));
+    if(!await pause(5)) return;
 
     const sweepMax=fullRecKwh||maxKwh;
     const step=Math.max(5,Math.ceil(Math.max(sweepMax-minKwh,10)/20));
@@ -5690,6 +5825,7 @@ async function runAnalysis(){
     $('an-status').textContent='Error: '+e.message;
     console.error(e);
   }finally{
+    if(runId!==_anRunId) $('an-status').textContent='';
     _anRunning=false;
     if(_anRerun){ _anRerun=false; scheduleAnalysis(0); }
     // Update report tab if it's active (annual production just changed)
@@ -5960,7 +6096,8 @@ function applyBattToSLD(){
   const socWin=Math.max(0.05,(socMax-socMin)/100);
   $('battKw').value=Math.round(s.kw/qty*10)/10;
   $('battKwh').value=Math.round(s.kwh/socWin/qty*10)/10;
-  $('pcsKva').value=Math.round(s.kw*10)/10;
+  $('pcsKva').value=Math.round(s.kw/qty*10)/10;
+  ['battKw','battKwh','pcsKva'].forEach(id=>{ _lastAutoBatt[id]=BATT_MANUAL; }); // chosen size — auto-sizing leaves it alone
   render();
   saveState();
   // Flash the button to confirm
@@ -6137,17 +6274,18 @@ function anToggleSizingCurve(){
 }
 
 // Keep analysis tab in sync whenever any SLD control changes
-const _LOAD_PREVIEW_IDS=new Set(['an-peakKw','an-annualKwh','an-loadType']);
 function maybeRefreshDebug(){ if($('tab-debug').classList.contains('active')) refreshDebugReport(); }
-document.querySelector('aside').addEventListener('input', e=>{ syncAnalysisFromSLD(); if(_LOAD_PREVIEW_IDS.has(e.target.id)) renderLoadPreview(); scheduleAnalysis(); maybeRefreshDebug(); saveState(); });
-document.querySelector('aside').addEventListener('change', e=>{ syncAnalysisFromSLD(); if(_LOAD_PREVIEW_IDS.has(e.target.id)) renderLoadPreview(); scheduleAnalysis(); maybeRefreshDebug(); saveState(); });
-document.querySelector('.analysis-aside').addEventListener('input', e=>{ if(_LOAD_PREVIEW_IDS.has(e.target.id)) renderLoadPreview(); scheduleAnalysis(); maybeRefreshDebug(); saveState(); });
-document.querySelector('.analysis-aside').addEventListener('change', e=>{ if(_LOAD_PREVIEW_IDS.has(e.target.id)) renderLoadPreview(); scheduleAnalysis(); maybeRefreshDebug(); saveState(); });
+document.querySelector('aside').addEventListener('input', e=>{ syncAnalysisFromSLD(); scheduleAnalysis(); maybeRefreshDebug(); saveState(); });
+document.querySelector('aside').addEventListener('change', e=>{ syncAnalysisFromSLD(); scheduleAnalysis(); maybeRefreshDebug(); saveState(); });
+document.querySelector('.analysis-aside').addEventListener('input', e=>{ scheduleAnalysis(); maybeRefreshDebug(); saveState(); });
+document.querySelector('.analysis-aside').addEventListener('change', e=>{ scheduleAnalysis(); maybeRefreshDebug(); saveState(); });
 
 // Autosave is debounced — it serialises the whole project (incl. 8760-value CSV) and is
 // requested several times per keystroke. Flushed when the page is hidden/closed.
 let _saveStateT=null;
+let _sessionStarted=false; // the blank diagram behind the startup modal must not overwrite the last session
 function saveState(){
+  if(!_sessionStarted) return;
   clearTimeout(_saveStateT);
   _saveStateT=setTimeout(_saveStateNow,400);
 }
@@ -6157,8 +6295,20 @@ function _saveStateNow(){
   try{
     const state=collectInputState();
     state.__activeTab=document.querySelector('.tab-btn.active')?.id?.replace('tab-btn-','') || 'sld';
-    localStorage.setItem('sld_autosave',JSON.stringify(state));
-  }catch(e){}
+    state.__savedAt=Date.now();
+    state.__projectKey=_currentProjectKey;
+    localStorage.setItem(AUTOSAVE_KEY,JSON.stringify(state));
+  }catch(e){ console.warn('autosave failed',e); }
+  // Attachments live in IndexedDB; write them only when they change
+  _autosaveBlob('dae',_lastDaeXml); Object.entries(_projectImages()).forEach(([name,val])=>_autosaveBlob(name,val));
+}
+const AUTOSAVE_KEY='sld_autosave';
+const _autosavedBlobs={}; // undefined = not written yet this session
+function _autosaveBlob(name,val){
+  if(_autosavedBlobs[name]===val) return;
+  _autosavedBlobs[name]=val;
+  const key=AUTOSAVE_KEY+'_'+name;
+  (val?idbPut(key,val):idbDel(key)).catch(e=>console.warn('autosave attachment failed',e));
 }
 
 // Install a PV layout image (data URL) into the report preview and file-import label
@@ -6180,16 +6330,21 @@ function setPvLayoutImage(dataUrl,label){
   });
 }
 
-function restoreState(){
+function _readAutosave(){
+  try{ return JSON.parse(localStorage.getItem(AUTOSAVE_KEY)||'null'); }catch(e){ return null; }
+}
+// "Resume last session" on the startup screen
+async function resumeLastSession(){
+  const state=_readAutosave(); if(!state) return;
   try{
-    const raw=localStorage.getItem('sld_autosave');
-    if(!raw) return;
-    const state=JSON.parse(raw);
-    const tab=state.__activeTab||'sld';
-    restoreInputState(state);
-    if(tab!=='sld') switchTab(tab);
-    if(state.__pvWattsFetched && parseFloat(gv('an-lat')) && parseFloat(gv('an-lon'))) fetchPVWatts();
-  }catch(e){ console.error('restoreState error',e); }
+    const key=state.__projectKey;
+    _currentProjectKey=key&&localStorage.getItem(key)?key:null;
+    await _applyProjectState(state,AUTOSAVE_KEY+'_dae',AUTOSAVE_KEY);
+    if(state.__activeTab&&state.__activeTab!=='sld') switchTab(state.__activeTab);
+  }catch(e){
+    console.error('resumeLastSession error',e);
+    alert('The last session could not be fully restored: '+e.message);
+  }finally{ $('startup-modal').classList.remove('open'); }
 }
 
 // ── Debug / Export Report ─────────────────────────────────────────────────────
