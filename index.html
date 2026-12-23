@@ -104,6 +104,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
 .ws-t th,.ws-t td{padding:5px 10px 5px 0;border-bottom:1px solid var(--border);white-space:nowrap}
 .ws-t .sum td{font-weight:600;border-bottom:none}
 .ws-t small{color:var(--muted)}
+#fin-flow th{position:sticky;top:0;background:var(--surface)}
 .ws-main{font-size:12px;margin-top:0}
 .ws-main th,.ws-main td{padding:8px 14px 8px 0}
 .ws-main td b{color:var(--green)}
@@ -250,7 +251,26 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
     <label>Project name</label>
     <input type="text" id="projName" value="My Project" oninput="render();renderReport()">
     <label>Site address</label>
-    <textarea id="projAddr" rows="2" placeholder="1001 G Street SE&#10;Washington, DC 20003" oninput="renderReport()" style="width:100%;box-sizing:border-box;font-size:11px;resize:vertical;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-family:var(--font)"></textarea>
+    <textarea id="projAddr" rows="2" placeholder="1001 G Street SE&#10;Washington, DC 20003" oninput="renderReport();siteChanged()" style="width:100%;box-sizing:border-box;font-size:11px;resize:vertical;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-family:var(--font)"></textarea>
+    <div class="cnote" id="site-status" style="margin-top:4px;font-size:10px" aria-live="polite"></div>
+    <label>Utility</label>
+    <select id="fin-utility" onchange="siteApply()">
+      <option value="" selected>From the site address</option>
+      <option value="dom">Dominion Energy Virginia</option>
+      <option value="pepdc">Pepco, DC</option>
+      <option value="pepmd">Pepco, Maryland</option>
+      <option value="bge">BGE</option>
+      <option value="smeco">SMECO</option>
+      <option value="ngma">National Grid, Massachusetts</option>
+      <option value="other">Another utility…</option>
+    </select>
+    <div id="fin-other-row" style="display:none">
+      <label>Utility name</label>
+      <input type="text" id="fin-other" list="fin-util-names" placeholder="Start typing…" autocomplete="off" onfocus="finUtilNames()" onchange="siteApply()">
+      <datalist id="fin-util-names"></datalist>
+    </div>
+    <div class="cnote" id="site-util-note" style="margin-top:4px;font-size:10px"></div>
+    <input type="text" id="utilityName" value="" style="display:none" aria-hidden="true" tabindex="-1">
     <label>AHJ / designer note</label>
     <input type="text" id="designer" value="Conceptual Drawing — Not for Construction" oninput="render()">
     </div>
@@ -518,10 +538,8 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
       <span class="sec-arrow open" id="util-arrow">&#9654;</span>
     </div>
     <div class="sec-body" id="util-body">
-    <div class="row2">
-      <div><label>Utility name</label><input type="text" id="utilityName" value="Pepco" oninput="render()"></div>
-      <div><label>POI voltage (kV)</label><input type="number" id="poiKv" value="0.48" step="0.001" min="0.1" max="500" oninput="render()"></div>
-    </div>
+    <label>POI voltage (kV)</label>
+    <input type="number" id="poiKv" value="0.48" step="0.001" min="0.1" max="500" oninput="render()">
     <div class="trow"><span>MV step-up transformer</span><label class="tog"><input type="checkbox" id="hasMvXfmr" onchange="render()"><div class="ttrack"><div class="tthumb"></div></div></label></div>
     <div id="mvxfmr-fields" style="display:none">
       <div class="row2">
@@ -647,7 +665,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
     <label>Build cost, all-in ($ per watt DC)</label>
     <input type="number" id="finCostW" value="" placeholder="Enter $/W" step="0.05" min="0" oninput="finCostChanged('finCostW')">
     <div class="cval" id="fin-side-total"></div>
-    <div class="cnote" style="margin-top:6px">Utility rate and other inputs are on the <span onclick="switchTab('finance')" style="color:var(--accent);cursor:pointer;text-decoration:underline">Financial Model tab</span></div>
+    <div class="cnote" style="margin-top:6px">The rate, PPA and other inputs are on the <span onclick="switchTab('finance')" style="color:var(--accent);cursor:pointer;text-decoration:underline">Financial Model tab</span></div>
     </div>
   </div>
   <div class="section">
@@ -762,10 +780,15 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
           <input type="number" id="an-dcAc" value="1.20" step="0.01" min="0.5" max="2.5" readonly style="opacity:0.6;cursor:not-allowed">
           <label>System losses (%)</label>
           <input type="number" id="an-losses" value="14" step="1" min="0" max="30">
-          <div class="row2">
-            <div><label>Latitude (°N)</label><input type="number" id="an-lat" value="39.9" step="0.1" min="-90" max="90"></div>
-            <div><label>Longitude (°E)</label><input type="number" id="an-lon" value="-75.2" step="0.1" min="-180" max="180"></div>
-          </div>
+          <label>Location</label>
+          <div id="an-spot" style="font-size:11px;line-height:1.5"></div>
+          <details style="margin:4px 0 8px"><summary style="font-size:11px;color:var(--muted);cursor:pointer">Set by hand</summary>
+            <div class="row2" style="margin-top:6px">
+              <div><label>Latitude (°N)</label><input type="number" id="an-lat" value="" step="0.01" min="-90" max="90" oninput="siteSpotTyped()"></div>
+              <div><label>Longitude (°E)</label><input type="number" id="an-lon" value="" step="0.01" min="-180" max="180" oninput="siteSpotTyped()"></div>
+            </div>
+            <label class="fin-ck" style="margin-top:6px"><input type="checkbox" id="an-latlonManual" onchange="siteApply()"><span>Use these instead of the address</span></label>
+          </details>
           <div class="row2">
             <div><label>Panel tilt (°)</label><input type="number" id="an-tilt" value="20" step="1" min="0" max="90"></div>
             <div><label>Azimuth (°) <span style="font-size:9px;color:var(--muted);font-weight:400">180 = S</span></label><input type="number" id="an-azimuth" value="180" step="5" min="0" max="359"></div>
@@ -783,7 +806,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
             <option value="2">1-Axis tracking</option>
             <option value="4">2-Axis tracking</option>
           </select>
-          <button class="run-btn" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);margin-top:8px" id="an-pvw-btn" onclick="fetchPVWatts()">&#8595; Fetch PVWatts Data</button>
+          <button class="run-btn" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);margin-top:8px" id="an-pvw-btn" onclick="fetchPVWatts()">&#8635; Refresh PVWatts Data</button>
           <div id="an-pvw-status" style="font-size:10px;color:var(--muted);margin-top:6px;min-height:14px;line-height:1.5"></div>
           <label style="margin-top:8px">Target yield (kWh/kW/yr) <span style="font-size:9px;color:var(--muted);font-weight:400">blank = as modeled</span></label>
           <input type="number" id="an-targetYield" value="" placeholder="e.g. 1250" step="10" min="0" oninput="anTargetYieldChanged()">
@@ -982,7 +1005,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
           <input type="number" id="fin-costW" value="" placeholder="Enter $/W" step="0.05" min="0" oninput="finCostChanged('fin-costW')">
           <div class="cval" id="fin-cost-total"></div>
           <div class="cnote">Everything needed to build it, including any battery on the diagram</div>
-          <div class="cnote" id="fin-cost-ref"></div>
+          <div class="cnote" id="fin-cost-ref" style="font-size:10px"></div>
           <div id="fin-battCost-row" style="display:none;margin-top:8px">
             <label>Battery's part of that cost ($)</label>
             <input type="number" id="fin-battCost" value="" placeholder="None entered" step="1000" min="0">
@@ -991,26 +1014,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
         </div>
         <div class="section">
           <div class="stitle">Utility rate</div>
-          <label>Utility</label>
-          <select id="fin-utility" onchange="finUtilChanged()">
-            <option value="dom" selected>Dominion Energy Virginia</option>
-            <option value="pepdc">Pepco, DC</option>
-            <option value="pepmd">Pepco, Maryland</option>
-            <option value="bge">BGE</option>
-            <option value="smeco">SMECO</option>
-            <option value="ngma">National Grid, Massachusetts</option>
-            <option value="other">Another utility…</option>
-            <option value="own">My own prices</option>
-          </select>
-          <div id="fin-state-row" style="display:none;margin-top:8px">
-            <label>State</label>
-            <select id="fin-state"><option value="" selected>Other</option><option value="DC">Washington, DC</option><option value="MD">Maryland</option><option value="MA">Massachusetts</option><option value="NJ">New Jersey</option><option value="PA">Pennsylvania</option><option value="VA">Virginia</option></select>
-          </div>
-          <div id="fin-other-row" style="display:none;margin-top:8px">
-            <label>Utility name</label>
-            <input type="text" id="fin-other" list="fin-util-names" placeholder="Start typing…" autocomplete="off" onchange="finUtilChanged()">
-            <datalist id="fin-util-names"></datalist>
-          </div>
+          <div id="fin-util-now" style="font-size:11px;line-height:1.5"></div>
           <div id="fin-rate-row" style="margin-top:8px">
             <label>Customer type</label>
             <select id="fin-sector" onchange="finFillRates()"><option value="biz" selected>Business</option><option value="res">Residential</option></select>
@@ -1067,15 +1071,17 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
             <label class="fin-ck" style="margin-top:9px"><input type="checkbox" id="fin-foreign" checked><span>Equipment passes the foreign-content rule</span></label>
             <label class="fin-ck" id="fin-wage-row"><input type="checkbox" id="fin-wage"><span>Meets wage and apprenticeship rules</span></label>
             <label class="fin-ck"><input type="checkbox" id="fin-domestic"><span>Enough US-made content (+10 points)</span></label>
-            <label class="fin-ck"><input type="checkbox" id="fin-community"><span>In an energy community (+10 points) <a href="https://energycommunities.gov/energy-community-tax-credit-bonus/" target="_blank" rel="noopener" style="color:var(--accent)">map ↗</a></span></label>
+            <label>Energy community (adds up to 10 points) <a href="https://energycommunities.gov/energy-community-tax-credit-bonus/" target="_blank" rel="noopener" style="color:var(--accent)">map ↗</a></label>
+            <select id="fin-ec"><option value="auto" selected>From the address</option><option value="yes">Yes</option><option value="no">No</option></select>
             <label>Credit rate (%)</label>
             <input type="number" id="fin-itc" value="" placeholder="Automatic" step="1" min="0" max="70">
             <div class="cnote" id="fin-itc-info" style="margin-top:4px"></div>
           </div>
-          <div class="cnote" id="fin-home-note" style="display:none;margin-top:6px">The homeowner credit (25D) ended for spending after 2025. A company that owns the system and leases it out can still qualify; choose Business to model that.</div>
+          <div class="cnote" id="fin-home-note" style="display:none;margin-top:6px">The homeowner credit (25D) ended for spending after 2025. A company that owns the system and sells the power (a PPA) can still qualify; the inputs above apply to it.</div>
           <div id="fin-biz-rows" style="margin-top:8px">
+            <div class="cnote" id="fin-biz-note" style="display:none;margin:0 0 4px">Used only for the developer in a PPA</div>
             <div class="row2">
-              <div><label>Federal tax (%)</label><input type="number" id="fin-fedTax" value="21" step="1" min="0" max="50"></div>
+              <div><label>Federal tax (%)</label><input type="number" id="fin-fedTax" value="" placeholder="Automatic" step="1" min="0" max="50"></div>
               <div><label>State tax (%)</label><input type="number" id="fin-stTax" value="" placeholder="Automatic" step="0.25" min="0" max="20"></div>
             </div>
             <label>Federal depreciation</label>
@@ -1097,6 +1103,7 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
             <option value="vad">Virginia Distributed REC (up to 1 MW)</option>
             <option value="vag">Virginia general REC</option>
             <option value="pa">Pennsylvania SREC</option>
+            <option value="de">Delaware SREC</option>
             <option value="smart">Massachusetts SMART</option>
             <option value="own">Fixed price from a contract</option>
             <option value="none">None</option>
@@ -1115,6 +1122,9 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
               <div><label>Years paid</label><input type="number" id="fin-srecYears" value="" placeholder="All" step="1" min="0" max="40"></div>
               <div id="fin-srecDrop-row"><label>Extra fall (%/yr)</label><input type="number" id="fin-srecDrop" value="0" step="1" min="0" max="50"></div>
             </div>
+            <div id="fin-srecList-row"><label>Prices by year ($ per MWh)</label>
+            <input type="text" id="fin-srecList" value="" placeholder="Optional: 390, 370, 350…" autocomplete="off">
+            <div class="cnote" style="margin-top:4px">Replaces the automatic path. The last price repeats</div></div>
             <label>Broker fee (%)</label>
             <input type="number" id="fin-srecFee" value="0" step="0.5" min="0" max="50">
           </div>
@@ -1126,22 +1136,71 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
             <div><label>Solar loss (%/yr)</label><input type="number" id="fin-degr" value="0.5" step="0.1" min="0" max="5"></div>
           </div>
           <div class="row2" style="margin-top:8px">
-            <div><label>Rate rise (%/yr)</label><input type="number" id="fin-esc" value="0" step="0.5" min="-5" max="15"></div>
+            <div><label>Rate rise (%/yr)</label><input type="number" id="fin-esc" value="" placeholder="Automatic" step="0.5" min="-5" max="15"></div>
             <div><label>Discount rate (%)</label><input type="number" id="fin-disc" value="" placeholder="Optional" step="0.5" min="0" max="30"></div>
           </div>
           <div class="cnote" id="fin-esc-ref" style="margin-top:4px"></div>
-          <div style="margin-top:8px"><label>Upkeep ($ per kW DC per year)</label>
-          <input type="number" id="fin-om" value="0" step="1" min="0"></div>
+          <div class="row2" style="margin-top:8px">
+            <div><label>Upkeep ($/kW DC/yr)</label><input type="number" id="fin-om" value="" placeholder="Automatic" step="1" min="0"></div>
+            <div><label>Cost rise (%/yr)</label><input type="number" id="fin-omRise" value="" placeholder="Automatic" step="0.5" min="-5" max="15"></div>
+          </div>
+          <div class="cnote" id="fin-om-ref" style="margin-top:4px"></div>
+        </div>
+        <div class="section">
+          <div class="stitle">Loan</div>
+          <div class="row2">
+            <div><label>Share of cost (%)</label><input type="number" id="fin-loanShare" value="" placeholder="None" step="5" min="0" max="100"></div>
+            <div><label>Interest (%)</label><input type="number" id="fin-loanRate" value="" placeholder="Enter rate" step="0.25" min="0" max="30"></div>
+          </div>
+          <label>Years to repay</label>
+          <input type="number" id="fin-loanYears" value="" placeholder="Enter years" step="1" min="1" max="40">
+          <label class="fin-ck" style="margin-top:9px"><input type="checkbox" id="fin-devLoan"><span>The PPA developer borrows on these terms too</span></label>
+        </div>
+        <div class="section">
+          <div class="stitle">PPA developer</div>
+          <label>Developer's build cost ($ per watt DC)</label>
+          <input type="number" id="fin-devCost" value="" placeholder="Same as build cost" step="0.05" min="0">
+          <label>Other up-front costs ($)</label>
+          <input type="number" id="fin-devUp" value="" placeholder="None" step="1000" min="0">
+          <label>Other yearly costs ($)</label>
+          <input type="number" id="fin-devOther" value="" placeholder="None" step="500" min="0">
+          <div class="cnote" style="margin-top:4px">Insurance, roof lease, management. Upkeep is counted separately</div>
+          <div class="row2" style="margin-top:8px">
+            <div><label>Federal tax (%)</label><input type="number" id="fin-devFed" value="" placeholder="Same" step="1" min="0" max="50"></div>
+            <div><label>State tax (%)</label><input type="number" id="fin-devSt" value="" placeholder="Same" step="0.25" min="0" max="20"></div>
+          </div>
         </div>
       </div>
       <div class="analysis-main">
         <div class="no-data" id="fin-msg" style="flex:none;padding:24px 0">Loading…</div>
         <div id="fin-results" style="display:none;flex-direction:column;gap:14px">
+          <div class="chart-card" id="fin-scen-card"><h3>Purchase or PPA</h3>
+            <div class="ws-scroll" id="fin-scen"></div>
+            <h3 style="margin:18px 0 0">PPA offers</h3>
+            <div class="cnote" style="margin-top:4px;font-size:11px">Enter a price to see the developer's return, or leave the price blank and enter a target return to find the price.</div>
+            <div class="ws-scroll" id="fin-ppas"></div>
+            <button class="hbtn" style="margin-top:8px" onclick="finPpaAdd()">+ Add an offer</button>
+          </div>
+          <div id="fin-viewing" style="font-size:13px;font-weight:600"></div>
           <div class="summary-cards" id="fin-cards"></div>
           <div class="chart-card" id="fin-warn-card">
             <h3>Check before using these numbers</h3>
             <ul id="fin-warn" style="margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--text)"></ul>
           </div>
+          <div class="chart-card" id="fin-flow-card">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px"><h3 style="margin:0;flex:1;min-width:160px" id="fin-flow-title">Cash flow</h3>
+              <select id="fin-level" onchange="finFlow();saveState()" style="width:auto" aria-label="Detail"><option value="year" selected>Yearly</option><option value="month">Monthly</option><option value="day">Daily</option></select>
+              <select id="fin-year" onchange="finFlow()" style="width:auto" aria-label="Year"></select>
+              <button class="hbtn" onclick="finCsv()">&#8615; This table (.csv)</button>
+              <button class="hbtn" onclick="finCsv('all')">&#8615; Every day, all years (.csv)</button></div>
+            <div style="height:210px;position:relative"><canvas id="fin-chart-flow"></canvas></div>
+            <div class="ws-scroll" id="fin-flow" style="max-height:460px;overflow:auto;margin-top:10px"></div>
+            <div class="cnote" id="fin-flow-note" style="font-size:11px"></div>
+            <details class="ws-card" id="fin-tax-card" style="margin-top:12px"><summary>How the credit, taxes and solar credits were worked out</summary><div id="fin-tax" class="ws-scroll"></div></details></div>
+          <div class="chart-card" id="fin-grid-card">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px"><h3 style="margin:0;flex:1;min-width:200px">Developer's return by price and build cost</h3>
+              <label style="margin:0;font-size:11px">Step (%)</label><input type="number" id="fin-gridStep" value="10" step="5" min="1" max="40" style="width:64px" oninput="finChanged();saveState()"></div>
+            <div class="ws-scroll" id="fin-grid"></div></div>
           <div class="chart-card"><h3>Monthly bills, year 1</h3><div style="height:210px;position:relative"><canvas id="fin-chart-bills"></canvas></div>
             <div class="ws-scroll" id="fin-months"></div><div class="cnote" id="fin-months-note" style="font-size:11px"></div></div>
           <div class="chart-card">
@@ -1149,13 +1208,12 @@ main{flex:1;overflow:hidden;display:flex;flex-direction:column}
               <select id="fin-month" onchange="finShowMonth(this.value)" style="width:auto"><option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option><option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option><option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option></select></div>
             <div id="fin-bills" class="ws-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))"></div>
           </div>
-          <div class="chart-card" id="fin-flow-card"><h3>Running total by year</h3><div style="height:210px;position:relative"><canvas id="fin-chart-flow"></canvas></div>
-            <details class="ws-card" style="margin-top:12px"><summary>Year-by-year table</summary><div id="fin-flow" class="ws-scroll"></div></details>
-            <details class="ws-card" id="fin-tax-card" style="margin-top:12px"><summary>How the credit, taxes and solar credits were worked out</summary><div id="fin-tax" class="ws-scroll"></div></details></div>
-          <details class="ws-card" id="fin-riders-card" style="flex-shrink:0"><summary>Dominion riders used for GS-2</summary><div id="fin-riders"></div></details>
+          <details class="ws-card" id="fin-figs-card" style="flex-shrink:0"><summary>Every figure used, and where it came from</summary>
+            <div class="cnote" style="font-size:11px;margin-top:6px">Type your own value to replace a figure in this project. Clear it to go back.</div>
+            <div id="fin-figs" class="ws-scroll"></div></details>
         </div>
         <div class="chart-card" id="fin-compare-card" style="display:none"><h3>Compare this utility's rates</h3><div class="ws-scroll" id="fin-compare"></div><div class="cnote" id="fin-compare-note" style="font-size:11px"></div></div>
-        <div class="ws-note" style="margin-top:0"><b>Not included yet:</b> financing, and using a battery to cut peak demand. Bills use hourly demand; utilities bill on 15- or 30-minute peaks, which run a little higher. Tax results are an estimate for planning; have a tax adviser confirm eligibility.</div>
+        <div class="ws-note" style="margin-top:0"><b>Not included yet:</b> using a battery to cut peak demand. Bills use hourly demand; utilities bill on 15- or 30-minute peaks, which run a little higher. Tax results are an estimate for planning; have a tax adviser confirm eligibility.</div>
       </div>
     </div>
   </div>
@@ -1299,6 +1357,7 @@ function collectInputState(){
   state.__pvWattsFetched = !!_anPvWattsData;
   state.__pvWatts = _anPvWattsData ? {params:_anPvWattsParams, note:_anPvWattsNote, ..._packHours(_anPvWattsData)} : null; // so it reopens without internet
   state.__anCsvData      = _anCsvData ? Array.from(_anCsvData) : null;
+  state.__site = _site; state.__finOv = {..._finOv}; state.__finScen = structuredClone(_finScen);
   state.__finRate = _finRate; // the whole schedule, so saved results do not change when the rate list is updated
   state.__rptEdits = {..._rptEdits};
   state.__rptCustom = _rptCustom.map(c=>({...c}));
@@ -1494,7 +1553,7 @@ function renderProjectsList(){
 // from the previous project leaks into the next one. restoreInputState refills what was saved.
 function resetProjectRuntimeState(){
   clearDaeImport();
-  _anPvWattsData = null; _anPvWattsParams = null; _anPvwSeq++;
+  _anPvWattsData = null; _anPvWattsParams = null; _anPvwSeq++; _anPvBusy = _anPvBad = ''; clearTimeout(_anPvT);
   _anCsvData = null; _anPvHourly = null;
   _anRunId++; // an analysis still running belongs to the old project — discard it
   _anLoadHourly = null; _anCurtHourly = null; _anSimBase = null; _anSimParams = null; _anSweepResults = []; _anYieldTarget = null;
@@ -1547,12 +1606,11 @@ async function _applyProjectState(inputs, daeKey, imgBase){
     const st=$('an-pvw-status'); st.style.color='var(--green)'; st.textContent=_anPvWattsNote+' · saved with project';
     anTargetYieldChanged();
     _anCanAutoRun=true; scheduleAnalysis(400);
-  } else if(inputs.__pvWattsFetched && parseFloat(gv('an-lat')) && parseFloat(gv('an-lon'))){
-    fetchPVWatts(); // saved before results were kept with the project
   } else {
     _anCanAutoRun=true;
     scheduleAnalysis(400);
   }
+  siteChanged(0); // finds the location if this project does not have one yet
   render(); // also refreshes the report tab when it is open
 }
 
@@ -5535,7 +5593,7 @@ function anCheckPvWattsStale(){
   if(!_anPvWattsData||_anPvWattsParams===null) return;
   if(anPvWattsParamKey()!==_anPvWattsParams){
     _anPvWattsData=null;
-    const st=$('an-pvw-status'); if(st){ st.style.color='#f5a742'; st.textContent='⚠ Inputs changed — re-fetch PVWatts data'; }
+    const st=$('an-pvw-status'); if(st){ st.style.color='#f5a742'; st.textContent=anPvAuto()?'Inputs changed, updating PVWatts…':'⚠ Inputs changed — refresh PVWatts data'; }
   }
 }
 let _anYieldTarget=null; // {scale,modeledYield,targetYield} from last runAnalysis
@@ -5574,7 +5632,7 @@ function syncAnalysisFromSLD(){
       _anPvWattsData=null;
       const s=$('an-pvw-status');
       s.style.color='#f5a742';
-      s.textContent='⚠ System changed — re-fetch PVWatts data';
+      s.textContent=anPvAuto()?'System changed, updating PVWatts…':'⚠ System changed — refresh PVWatts data';
     }
   }
 
@@ -5759,12 +5817,24 @@ function anTargetYieldChanged(){
 
 // ── PVWatts API Fetch ────────────────────────────────────────────────────────
 let _anPvwSeq=0;
+let _anPvT=null, _anPvBusy='', _anPvBad=''; // timer, inputs being fetched, inputs that failed
+// PVWatts can run by itself: on the website, with a location and a system size
+const anPvAuto=()=>_sessionStarted&&/^https?:/.test(location.protocol)&&typeof siteHasSpot==='function'&&siteHasSpot()&&!_siteBusy&&arrNs().some(n=>parseFloat(agv(n,'systemKw'))>0);
+function anAutoPv(){ // called on every input change; fetches once the inputs settle
+  if(!anPvAuto()) return;
+  const need=()=>{ const k=anPvWattsParamKey(); return !(_anPvWattsData&&_anPvWattsParams===k)&&k!==_anPvBad&&k!==_anPvBusy; };
+  clearTimeout(_anPvT); if(need()) _anPvT=setTimeout(()=>{ if(anPvAuto()&&need()) fetchPVWatts(); },1500);
+}
+function anPvRetry(){ _anPvBad=''; anAutoPv(); }
 async function fetchPVWatts(){
   const statusEl=$('an-pvw-status'), btn=$('an-pvw-btn');
+  if(!gv('an-lat')||!gv('an-lon')){ statusEl.style.color='#f5a742'; statusEl.textContent='Enter the site address in the main inputs first.'; return; }
+  clearTimeout(_anPvT);
   statusEl.style.color='var(--muted)';statusEl.textContent='Fetching from NREL…';
   // Snapshot the inputs now: the response belongs to these, not to whatever is typed while it loads
   const seq=++_anPvwSeq, key=anPvWattsParamKey(), pvKwFetched=anNum('an-pvKw',0);
   if(btn) btn.disabled=true;
+  _anPvBusy=key; _anPvBad='';
   try{
     const params=new URLSearchParams({
       system_capacity:gv('an-pvKw'),
@@ -5799,6 +5869,7 @@ async function fetchPVWatts(){
     scheduleAnalysis(300);
   }catch(e){
     if(seq!==_anPvwSeq) return;
+    _anPvBad=key; _anPvBusy='';
     statusEl.style.color='#f5a742';
     const same=_anPvWattsData&&_anPvWattsParams===anPvWattsParamKey();
     if(!same) _anPvWattsData=null;
@@ -5807,7 +5878,7 @@ async function fetchPVWatts(){
     statusEl.textContent=(e instanceof TypeError?'⚠ Could not reach PVWatts':'⚠ '+e.message)+(same?'. Keeping the last result.':anSavedTown()?'. Using saved weather instead.':'');
     _anCanAutoRun=true; scheduleAnalysis(300);
   }finally{
-    if(seq===_anPvwSeq&&btn) btn.disabled=false;
+    if(seq===_anPvwSeq){ _anPvBusy=''; if(btn) btn.disabled=false; }
   }
 }
 
@@ -6122,6 +6193,7 @@ let _anRunId=0, _anRunTimer=null, _anRunning=false, _anCanAutoRun=false, _anReru
 function _anResultsVisible(){ return ['analysis','report','debug'].some(t=>$('tab-'+t)&&$('tab-'+t).classList.contains('active')); }
 function scheduleAnalysis(ms=900){
   if(typeof finChanged==='function') finChanged(); // the financial model uses the same inputs
+  anAutoPv();
   if(!_anCanAutoRun) return;
   // Nothing on screen uses the results — defer the ~25 full-year simulations until a tab that does is opened
   if(!_anResultsVisible()){ _anDirty=true; return; }
@@ -7078,6 +7150,8 @@ setTimeout(function(){
 <script src="solar.js"></script>
 <script src="data/incentives.js"></script>
 <script src="data/prices.js"></script>
+<script src="location.js"></script>
+<script src="fin-engine.js"></script>
 <script src="finance.js"></script>
 <div id="display-panel" class="visible">
   <div class="dp-title">Display</div>

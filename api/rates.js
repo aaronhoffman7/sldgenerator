@@ -15,10 +15,11 @@ module.exports = async function handler(req, res) {
   const key = process.env.OPENEI_API_KEY || process.env.NREL_API_KEY;
   if (!key) { console.error('OPENEI_API_KEY / NREL_API_KEY not set'); return fail(res, 500, 'Rate lookup is not configured on the server'); }
 
-  const utility = String(req.query.utility || '').trim();
-  if (!utility || utility.length > 120) return fail(res, 400, 'Choose a utility');
+  // eia = the utility's federal ID number, or utility = its name as OpenEI spells it
+  const eia = String(req.query.eia || ''), utility = String(req.query.utility || '').trim();
+  if (!/^\d{1,6}$/.test(eia) && (!utility || utility.length > 120)) return fail(res, 400, 'Choose a utility');
 
-  const params = new URLSearchParams({ version: '8', format: 'json', api_key: key, ratesforutility: utility,
+  const params = new URLSearchParams({ version: '8', format: 'json', api_key: key, ...(/^\d{1,6}$/.test(eia) ? { eia } : { ratesforutility: utility }),
     detail: 'full', approved: 'true', limit: '500', orderby: 'startdate', direction: 'desc' });
   try {
     const upstream = await fetch(`https://api.openei.org/utility_rates?${params}`, { signal: AbortSignal.timeout(25000) });

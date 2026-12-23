@@ -18,8 +18,12 @@ jobs:
           node-version: 22
       - run: node scripts/update-equipment.mjs
       - run: node scripts/update-rates.mjs
+      - run: npm install --no-save hyparquet hyparquet-compressors # reads Berkeley Lab's build-cost files
+        continue-on-error: true
       - run: node scripts/update-prices.mjs
-        continue-on-error: true # keeps the saved prices if EIA is unavailable
+        continue-on-error: true # keeps the saved copy of anything whose source is down
+      - run: if [ "$(date +%m)" = "03" ]; then node scripts/update-places.mjs; fi # ZIP codes and utility areas change once a year
+        continue-on-error: true
       - name: Open a pull request
         env:
           GH_TOKEN: ${{ github.token }}
@@ -32,5 +36,5 @@ jobs:
           git commit -m "Update module and inverter lists"
           git push --force origin equipment-update
           if [ -z "$(gh pr list --head equipment-update --state open --json number --jq '.[].number')" ]; then
-            gh pr create --head equipment-update --title "Update module and inverter lists" --body "Monthly refresh of data/ from NREL's SAM libraries. Merging deploys it."
+            gh pr create --head equipment-update --title "Update module and inverter lists" --body "Monthly refresh of data/: equipment, utility rates, market prices and benchmarks. Merging deploys it."
           fi
